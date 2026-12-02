@@ -236,15 +236,6 @@ input,textarea,select{background:rgba(255,255,255,.06);border:1px solid rgba(255
 .chip input:checked+span svg{animation:chipdraw .9s cubic-bezier(.6,0,.3,1)}
 .chip input:focus-visible+span{outline:2px solid #fff;outline-offset:3px}
 @keyframes chipdraw{from{stroke-dashoffset:80}}
-.sketch{border:1px solid rgba(255,255,255,.18);background:repeating-linear-gradient(0deg,transparent 0 19px,rgba(255,255,255,.05) 19px 20px),repeating-linear-gradient(90deg,transparent 0 19px,rgba(255,255,255,.05) 19px 20px);padding:14px 16px 10px;margin-bottom:6px}
-.sketch svg{width:100%;height:auto;max-height:150px;display:block;overflow:visible}
-.sketch .st path{fill:none;stroke:#fff;stroke-width:1.4;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;vector-effect:non-scaling-stroke;transition:stroke-dashoffset 1.1s cubic-bezier(.6,0,.3,1)}
-.sketch .st.on path{stroke-dashoffset:0}
-.sketch .dimn{stroke-width:.8!important;opacity:.6}
-.sketch .sk-t{fill:#f3c9d5;font:12px Jost,sans-serif;text-anchor:middle;opacity:0;transition:opacity .6s .6s}
-.sketch .st.on .sk-t{opacity:1}
-.sketch.done .st[data-s="4"] path{stroke:#ffd9a8}
-.sk-c{margin:8px 0 0;font-size:13px;color:#e6cdd4}
 #skn{display:inline-block;min-width:1ch;font-weight:600;color:#fff}
 .wbtn,.send{position:relative;overflow:hidden;transition:transform .35s cubic-bezier(.3,1.6,.5,1),box-shadow .35s}
 .wbtn::after,.send::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);transform:translateX(-120%);transition:transform .8s}
@@ -255,7 +246,7 @@ input,textarea,select{background:rgba(255,255,255,.06);border:1px solid rgba(255
 .page.on #f>*{animation:fIn .7s cubic-bezier(.2,.8,.2,1) both}
 .page.on #f>*:nth-child(2){animation-delay:.08s}.page.on #f>*:nth-child(3){animation-delay:.16s}.page.on #f>*:nth-child(4){animation-delay:.24s}.page.on #f>*:nth-child(5){animation-delay:.32s}.page.on #f>*:nth-child(6){animation-delay:.4s}
 @keyframes fIn{from{opacity:0;transform:translateY(18px)}}
-@media(prefers-reduced-motion:reduce){.page.on #f>*,.note.on,.chip input:checked+span svg{animation:none}.sketch .st path,.fld i,.fld span{transition:none}}
+@media(prefers-reduced-motion:reduce){.page.on #f>*,.note.on,.chip input:checked+span svg{animation:none}.fld i,.fld span{transition:none}}
 select option{color:#111}textarea{min-height:130px;resize:vertical}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media(max-width:560px){.row2{grid-template-columns:1fr}}
@@ -347,31 +338,8 @@ transition:transform .4s cubic-bezier(.3,1.6,.5,1),box-shadow .4s}
 
 #f .wbtn:hover,#f .send:hover{transform:translateY(-4px) scale(1.03);box-shadow:inset 0 1.5px 1px rgba(255,255,255,.9),inset 0 -3px 6px rgba(255,255,255,.15),0 18px 38px rgba(20,4,10,.42),0 3px 8px rgba(20,4,10,.28)}
 #f .wbtn:active,#f .send:active{transform:translateY(-1px) scale(.98)}
-/* drafting sheet: own background, reacts to the cursor */
-.sketch{position:relative;background-color:#f5efe8;background-image:repeating-linear-gradient(0deg,transparent 0 19px,rgba(91,26,44,.07) 19px 20px),repeating-linear-gradient(90deg,transparent 0 19px,rgba(91,26,44,.07) 19px 20px),repeating-linear-gradient(0deg,transparent 0 99px,rgba(91,26,44,.13) 99px 100px),repeating-linear-gradient(90deg,transparent 0 99px,rgba(91,26,44,.13) 99px 100px);border:0;box-shadow:0 18px 40px rgba(20,4,10,.35);overflow:hidden;padding:0}
-.sketch .st path{stroke:#5B1A2C}
-.sketch .sk-t{fill:#8a5262}
-.sketch.done .st[data-s="4"] path{stroke:#b8862f}
-.sk-c{color:#6d4a54!important}#skn{color:#5B1A2C!important}
-.sketch .xh,.sketch .yh{position:absolute;background:rgba(91,26,44,.35);pointer-events:none;opacity:0;transition:opacity .25s}
-.sketch .xh{left:0;right:0;height:1px;top:var(--cy,50%)}.sketch .yh{top:0;bottom:0;width:1px;left:var(--cx,50%)}
-.sketch .rd{position:absolute;left:calc(var(--cx,50%) + 10px);top:calc(var(--cy,50%) + 8px);font:12px Jost,sans-serif;color:#5B1A2C;background:rgba(255,255,255,.75);padding:2px 6px;pointer-events:none;opacity:0;transition:opacity .25s;white-space:nowrap}
-.sketch:hover .xh,.sketch:hover .yh,.sketch:hover .rd{opacity:1}
-.sketch .st path{transition:stroke-dashoffset 1.1s cubic-bezier(.6,0,.3,1),stroke-width .3s}
-.sketch .st.near path{stroke-width:2.6}
-@media(hover:none){.sketch{transform:none}}
-@media(prefers-reduced-motion:reduce){.sketch{transform:none!important}}
 .mapo{position:absolute;left:14px;bottom:14px;z-index:2;background:rgba(255,255,255,.7);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#5B1A2C;text-decoration:none;font-size:14px;padding:9px 14px;border:1px solid rgba(91,26,44,.25);border-radius:999px}
 .mapc.live .mapo,.mapc.live .mapimg,.mapc.live .mapl,.mapc.live .mapa{display:none}
-.sketch .sk-svg{display:block;width:100%;height:auto;max-height:240px;overflow:hidden;cursor:crosshair;touch-action:none;padding:12px 16px 14px}
-.sk-tools{position:absolute;top:10px;left:10px;z-index:2;display:flex;gap:4px;background:rgba(255,255,255,.75);border:1px solid rgba(91,26,44,.2);padding:3px}
-.skb{width:36px;height:36px;display:grid;place-items:center;background:transparent;border:0;color:#5B1A2C;cursor:pointer;transition:background .2s,color .2s}
-.sketch .skb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-.skb:hover{background:rgba(91,26,44,.1)}.skb.on{background:#5B1A2C;color:#fff}
-.skb:focus-visible{outline:2px solid #5B1A2C;outline-offset:1px}
-#sku line,#sku rect{fill:rgba(91,26,44,.06);stroke:#5B1A2C;stroke-width:1.6;vector-effect:non-scaling-stroke}
-#sku text{font:11px Jost,sans-serif;fill:#8a5262;text-anchor:middle;pointer-events:none}
-.sketch .xh,.sketch .yh,.sketch .rd{z-index:1}
 #f .wbtn,#f .send{border-radius:0!important;padding:16px 26px!important;font-weight:500!important;letter-spacing:.01em;
 background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05))!important;border:1px solid rgba(255,255,255,.42)!important;
 box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 10px 26px rgba(20,4,10,.3)!important}
@@ -394,7 +362,6 @@ box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 10px 26px rgba(20,4,10,.3)!impo
 .cwhite .chip:hover span{border-color:#5B1A2C}
 .cwhite .chip input:checked+span{background:#5B1A2C;color:#fff;border-color:#5B1A2C}
 .cwhite .chip input:focus-visible+span{outline-color:#5B1A2C}
-.cwhite .sketch{box-shadow:0 0 0 1px rgba(91,26,44,.14),0 14px 30px rgba(91,26,44,.1)}
 .cwhite #f .wbtn,.cwhite #f .send{color:#5B1A2C!important;background:linear-gradient(180deg,rgba(91,26,44,.07),rgba(91,26,44,.02))!important;border:1px solid rgba(91,26,44,.35)!important;box-shadow:inset 0 1px 0 #fff,0 8px 22px rgba(91,26,44,.12)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .cwhite #f .wbtn{background:linear-gradient(180deg,#6d2638,#5B1A2C)!important;color:#fff!important;border-color:#5B1A2C!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 24px rgba(91,26,44,.3)!important}
 .cwhite #f .wbtn svg{color:#57f096}
@@ -409,7 +376,6 @@ box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 10px 26px rgba(20,4,10,.3)!impo
 @media(max-width:600px){.mapc{aspect-ratio:4/3}}
 
 .fbox{background:#fff;padding:clamp(20px,3vw,40px);box-shadow:0 24px 60px rgba(20,4,10,.35)}
-.sk-lbl{position:absolute;top:10px;right:12px;z-index:2;font-size:12px;color:#8a5262;letter-spacing:.02em;pointer-events:none}
 .fld.err i{transform:scaleX(1);background:#c0392b!important}.fld.err span{color:#c0392b!important}
 .fbox #f .wbtn{width:100%;justify-content:center}
 .rst,.rst *,.rst *::before,.rst *::after{transition:none!important}
@@ -560,10 +526,7 @@ body.nofab .glass{opacity:0;transform:translateY(24px) scale(.9);pointer-events:
 @media(max-width:700px){.names{grid-template-columns:1fr 1fr}}
 .prac figure img{transition:transform 1.4s cubic-bezier(.2,.7,.2,1)}.prac figure{overflow:hidden}
 
-/* contact: sketch moved below the brief, two send options */
-.skw{margin-top:6px}
-.sk-h{margin:0 0 10px;font-size:13px;color:#8a5262}.sk-h span{margin-left:6px;padding:2px 8px;border:1px solid rgba(91,26,44,.25);font-size:11px;letter-spacing:.04em}
-.sk-n{margin:8px 0 0;font-size:12.5px;color:#8a6a72;max-width:none}
+/* contact send options */
 .fbox .fbtns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .fbox #f .wbtn,.fbox #f .send{width:100%;justify-content:center;display:inline-flex;align-items:center;gap:10px}
 .fbox #f .send svg{width:20px;height:20px}
@@ -581,29 +544,9 @@ body.nofab .glass{opacity:0;transform:translateY(24px) scale(.9);pointer-events:
 .regs img.sq{height:clamp(70px,7.6vw,104px)}
 .fbox #f .wbtn,.fbox #f .send{padding:16px 14px!important;white-space:nowrap}
 #lb{background:rgba(12,5,8,.97);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-/* v5.1 sketch pad: grows on use, real ft grid, full screen */
-.sketch{background-image:none!important;background-color:#f7f1ea!important}
-.sketch .sk-svg{height:220px;max-height:none;padding:0;transition:height .5s cubic-bezier(.2,.8,.2,1)}
-.sketch.big .sk-svg{height:min(440px,62vh)}
-.sk-svg .g5{fill:none;stroke:rgba(91,26,44,.11);stroke-width:1;vector-effect:non-scaling-stroke}
-.sk-svg .g10{fill:none;stroke:rgba(91,26,44,.24);stroke-width:1;vector-effect:non-scaling-stroke}
-#sku line,#sku rect{stroke-width:2!important}
-#sku text{font-size:var(--fs,12px)!important;font-family:Jost,sans-serif}
-.sketch .rd{font-size:12px}
-.sketch.big{box-shadow:0 0 0 1px rgba(91,26,44,.25),0 18px 40px rgba(91,26,44,.16)}
-#skd{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#f3ece6;color:#2a1218}
-#skd[open]{display:flex;flex-direction:column;animation:lbIn .35s ease}
-#skd::backdrop{background:rgba(14,6,9,.6)}
-.skd-h{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px max(16px,3vw);border-bottom:1px solid rgba(91,26,44,.18);background:#fff}
-.skd-h b{display:block;font-weight:500;color:#5B1A2C;font-size:18px}.skd-h span{font-size:13px;color:#8a6a72}
-.skd-b{flex:1;min-height:0;padding:clamp(10px,2vw,24px)}
-#skd .sketch{height:100%;box-shadow:0 0 0 1px rgba(91,26,44,.2)}
-#skd .sketch .sk-svg{height:100%!important;transition:none}
-#skd .skb[data-a=full] svg{transform:rotate(180deg)}
 .note.ok{background:#e9f5ee!important;color:#14532d!important}
 .note.bad{background:#fbeaea!important;color:#7f1d1d!important}
 .fbox #f button[disabled]{opacity:.7;cursor:wait}
-#sku text{paint-order:stroke;stroke:#f7f1ea;stroke-width:4px;stroke-linejoin:round}
 /* ===== v5.3 contact: project brief sheet ===== */
 .cx-band{background:var(--wine);color:#f6ecef;position:relative;overflow:hidden;isolation:isolate}
 .cx-band::before{content:"";position:absolute;inset:0;z-index:-1;background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 48px),repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px 48px);-webkit-mask:radial-gradient(ellipse 70% 80% at 20% 30%,#000,transparent 75%);mask:radial-gradient(ellipse 70% 80% at 20% 30%,#000,transparent 75%)}
@@ -657,7 +600,6 @@ background-position:10px 10px,10px 10px,calc(100% - 10px) 10px,calc(100% - 10px)
 .cx-sec legend{display:flex;align-items:center;gap:10px;width:100%;padding:0;margin-bottom:14px;font-size:15px;font-weight:500;color:#5B1A2C}
 .cx-sec legend::after{content:"";flex:1;height:1px;background:rgba(91,26,44,.16)}
 .cx-sec legend span{display:grid;place-items:center;min-width:30px;height:24px;padding:0 6px;border:1px solid rgba(91,26,44,.4);font-size:12px;font-weight:500}
-.cx-sec legend small{font-size:12px;font-weight:400;color:#8a6a72;padding:2px 8px;border:1px solid rgba(91,26,44,.2)}
 .cx-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 @media(max-width:560px){.cx-row{grid-template-columns:1fr}}
 .cxf{position:relative;display:block;font-size:16px;color:inherit;gap:0}
@@ -687,16 +629,6 @@ background-position:10px 10px,10px 10px,calc(100% - 10px) 10px,calc(100% - 10px)
 .cx-plots span{display:inline-flex;align-items:center;min-height:42px;padding:0 16px;background:#fff;border:1px solid rgba(91,26,44,.2);font-size:14.5px;color:#3a1a22;transition:background .25s,color .25s,border-color .25s}
 .cx-plots label:hover span{border-color:#5B1A2C}
 .cx-plots input:checked+span{background:#5B1A2C;border-color:#5B1A2C;color:#fff}
-.cx-sheet .sketch{box-shadow:0 0 0 1px rgba(91,26,44,.18)}
-.cx-sheet .sk-n{color:#8a6a72;font-size:12.5px;margin:8px 0 0;max-width:none}
-.cx-sheet .sketch:not(.big) .sk-svg{height:min(clamp(248px,75vw,352px),62vh)}
-.sk-example{position:absolute;inset:58px 8px 10px;max-height:332px;margin:auto 0;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:2px;pointer-events:none;color:#795561;font-size:11px}
-.sketch .sk-example svg{width:min(100%,500px);height:100%;max-height:none}
-.sk-example text{font:600 13px Jost,sans-serif;fill:#5b3543;text-anchor:middle}
-.sk-example .sk-plan-notes{font-size:11px;fill:#795561}
-.sk-example .sk-plan-garden{fill:#475639}
-.sk-svg:has(#sku > *) ~ .sk-example{display:none}
-@media(max-width:380px){.sketch .sk-lbl{display:none}}
 .cx-send{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;margin-top:30px}
 .cx-btn{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:10px;min-height:60px;padding:0 18px;border:1px solid #5B1A2C;font:500 16px Jost,system-ui,sans-serif;cursor:pointer;white-space:nowrap;transition:transform .35s cubic-bezier(.3,1.6,.5,1),box-shadow .35s,background .3s}
 .cx-btn svg{width:22px;height:22px;flex:none}
@@ -830,7 +762,7 @@ background-position:10px 10px,10px 10px,calc(100% - 10px) 10px,calc(100% - 10px)
 <h2>Start a project</h2>
 <p class="cx-lead">Share the plot size, location and brief. We reply with next steps and a fee proposal.</p>
 <ol class="cx-steps">
-<li><b>Send your brief</b><span>Plot size, city and what you want to build. A rough sketch helps.</span></li>
+<li><b>Send your brief</b><span>Plot size, city and what you want to build.</span></li>
 <li><b>We reply</b><span>Questions about the site and budget, and the next steps.</span></li>
 <li><b>Fee proposal</b><span>Scope, stages and fee, before any drawing starts.</span></li>
 </ol>
@@ -871,102 +803,6 @@ background-position:10px 10px,10px 10px,calc(100% - 10px) 10px,calc(100% - 10px)
 <label class="cxf"><input id="fy" placeholder=" " autocomplete="address-level2" maxlength="140"><span>City or area</span></label>
 <label class="cxf ta"><textarea id="fm" placeholder=" " rows="4" maxlength="6000"></textarea><span>Your brief: floors, rooms, budget, timeline</span></label>
 </fieldset>
-<fieldset class="cx-sec"><legend><span>04</span>Sketch <small>optional</small></legend>
-<div class="sketch" role="group" aria-label="Sketch pad: draw lines and rectangles"><div class="sk-tools" role="toolbar" aria-label="Drawing tools">
-<button type="button" class="skb on" data-t="line" aria-label="Line" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5"/><circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="5" r="1.6"/></svg></button>
-<button type="button" class="skb" data-t="rect" aria-label="Rectangle" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12"/></svg></button>
-<button type="button" class="skb" data-a="undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 0 12"/></svg></button>
-<button type="button" class="skb" data-a="clear" aria-label="Clear your drawing"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button><button type="button" class="skb" data-a="full" aria-label="Open the large sketch pad" title="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-</div><svg class="sk-svg" viewBox="0 0 800 260" preserveAspectRatio="xMinYMin meet"><defs><pattern id="skg5" width="50" height="50" patternUnits="userSpaceOnUse"><path class="g5" d="M50 0H0V50"/></pattern><pattern id="skg10" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#skg5)"/><path class="g10" d="M100 0H0V100"/></pattern></defs><rect class="skgrid" x="0" y="0" width="6000" height="6000" fill="url(#skg10)"/><g id="sku"></g></svg>
-<div class="sk-example" role="img" aria-label="Example house plan with two bedrooms, a living room, kitchen, guest room, shared washroom and a front garden leading to the entry">
-<svg viewBox="0 0 408 280" aria-hidden="true">
-<defs>
-<pattern id="sk-example-tile" width="10" height="10" patternUnits="userSpaceOnUse">
-<path d="M0 10V0h10" fill="none" stroke="#aa927f" stroke-width=".65" stroke-opacity=".35"/>
-</pattern>
-<g id="sk-plan-bed" stroke="#90717a" stroke-width="1.2">
-<rect width="46" height="41" rx="3" fill="#e6c9bd"/>
-<path d="M0 16h46m-42 3h38v17H4z" fill="none"/>
-<rect x="4" y="4" width="17" height="9" rx="2" fill="#fff9ef"/>
-<rect x="25" y="4" width="17" height="9" rx="2" fill="#fff9ef"/>
-</g>
-<g id="sk-plan-tree" fill="#c2d0a8" stroke="#748460" stroke-width="1">
-<circle r="13"/>
-<path d="M-8-6 0 0l7-7m-16 9 9-2 8 4M0 0v9" fill="none"/>
-</g>
-</defs>
-
-<!-- Plot, house finishes and entry garden -->
-<path d="M275 269H30V24h350v245h-73" fill="#fcf5e9" fill-opacity=".52" stroke="#a88f93" stroke-width="1" stroke-dasharray="4 3"/>
-<path d="M43 35h324v146H264v27H43z" fill="#fff9ef"/>
-<path d="M43 35h102v173H43zm221 0h103v91H264z" fill="#f4e7db"/>
-<path d="M145 35h119v75H145zm165 91h57v55h-57z" fill="url(#sk-example-tile)"/>
-<path d="M37 214h336v49H37z" fill="#e6e8d9" stroke="#a2a989" stroke-width="1"/>
-<path d="M264 181h103v27H307v61h-32v-61h-11z" fill="#e7d9c8" stroke="#ac9380" stroke-width="1"/>
-<path d="M276 208h30m-30 10h30m-30 10h30m-30 10h30m-30 10h30m-30 10h30" fill="none" stroke="#ac9380" stroke-width="1"/>
-<use href="#sk-plan-tree" x="66" y="236"/><use href="#sk-plan-tree" x="234" y="239"/><use href="#sk-plan-tree" x="345" y="237"/>
-<path d="M90 224h25v6H90zm4 6v4m17-4v4m-15-8h13" fill="#d3b69b" stroke="#90717a" stroke-width="1"/>
-<g fill="#c2d0a8" stroke="#748460" stroke-width="1">
-<circle cx="51" cy="253" r="4"/><circle cx="62" cy="253" r="4"/><circle cx="73" cy="253" r="4"/>
-<circle cx="327" cy="253" r="4"/><circle cx="338" cy="253" r="4"/><circle cx="349" cy="253" r="4"/>
-</g>
-
-<!-- Furniture and fittings -->
-<use href="#sk-plan-bed" x="56" y="45"/>
-<use href="#sk-plan-bed" x="56" y="128"/>
-<use href="#sk-plan-bed" x="283" y="47"/>
-<g stroke="#90717a" stroke-width="1.1" stroke-linejoin="round">
-<path d="M118 44h18v27h-18zm0 83h18v26h-18zm9-83v27m0 56v26" fill="#efe0d0"/>
-<path d="M340 47h18v22h-18zm-2 7h-5v8h5z" fill="#efe0d0"/>
-
-<path d="M156 44h98v34h-15V59h-83z" fill="#ddc4ab"/>
-<rect x="190" y="46" width="22" height="10" rx="2" fill="#fff9ef"/><path d="M201 46v10" fill="none"/>
-<rect x="241" y="60" width="11" height="15" rx="1" fill="#fff9ef"/>
-<circle cx="246.5" cy="64" r="2" fill="none"/><circle cx="246.5" cy="71" r="2" fill="none"/>
-
-<path d="M189 117h10v7h-10zm17 0h10v7h-10zm-17 23h10v7h-10zm17 0h10v7h-10z" fill="#fff9ef"/>
-<rect x="181" y="123" width="43" height="18" rx="7" fill="#e6c9bd"/>
-<rect x="165" y="151" width="71" height="39" rx="3" fill="#ebdac1" stroke="#c1a588"/>
-<rect x="168" y="165" width="49" height="20" rx="4" fill="#dac3ab"/>
-<path d="M173 167v12h39v-12m-39 7h39m-26 0v5m13-5v5" fill="none"/>
-<ellipse cx="196" cy="156" rx="13" ry="4.5" fill="#fff9ef"/>
-<rect x="221" y="166" width="12" height="17" rx="3" fill="#dac3ab"/>
-
-<path d="M342 130h21v20h-21z" fill="#e6eeeb" stroke="#799da3"/>
-<path d="M343 131l18 16m0-16-18 16" stroke="#799da3"/>
-<path d="M351 165h9v8a4.5 4.5 0 0 1-9 0z" fill="#fff9ef"/>
-<rect x="321" y="166" width="19" height="11" rx="2" fill="#fff9ef"/>
-<path d="M326 171h9" fill="none"/>
-</g>
-
-<!-- Walls, glazing and door swings -->
-<path d="M43 35h19m39 0h84m43 0h63m45 0h31v114m0 17v15h-66m-24 0h-13v27h-33m-60 0h-57m-50 0H43V35
-M43 119h102m0-84v58m0 22v52m0 23v18m0-98h17m81 0h21m0-75v116m0 23v7m0-55h11m23 0h69m-57 0v14m0 22v19"
-fill="none" stroke="#5b1a2c" stroke-width="3.4" stroke-linecap="square" stroke-linejoin="round"/>
-<path d="M62 35h39m84 0h43m63 0h45m31 114v17m-196 42h60m-167 0h50" fill="none" stroke="#799da3" stroke-width="3.4"/>
-<path d="M62 35h39m84 0h43m63 0h45m31 114v17m-196 42h60m-167 0h50" fill="none" stroke="#e9f3ef" stroke-width=".95"/>
-<path d="M145 115h-22a22 22 0 0 1 22-22m0 97h-23a23 23 0 0 1 23-23M275 126v-23a23 23 0 0 1 23 23M310 140h22a22 22 0 0 1-22 22M277 181v-24a24 24 0 0 1 24 24" fill="none" stroke="#957480" stroke-width="1.15"/>
-
-<!-- Plot dimensions, directions and room names -->
-<path d="M30 8v12m350-12v12M30 13h152m46 0h152M26 9l8 8m342-8 8 8M9 24h15M9 269h15M16 24v103m0 40v102M12 20l8 8m-8 237 8 8" fill="none" stroke="#957480" stroke-width="1"/>
-<path d="M387 31l-4 12 4-2 4 2zM291 265l-4 4h8z" fill="#5b1a2c"/>
-<text class="sk-plan-notes" x="205" y="16">50 ft</text>
-<text class="sk-plan-notes" transform="translate(19 147) rotate(-90)">35 ft</text>
-<text class="sk-plan-notes" x="387" y="29">N</text>
-<text x="90" y="103">Bedroom 1</text>
-<text x="90" y="190">Bedroom 2</text>
-<text x="203" y="94">Kitchen</text>
-<text x="203" y="202">Living room</text>
-<text x="321" y="111">Guest room</text>
-<text class="sk-plan-notes" x="339" y="161">Washroom</text>
-<text class="sk-plan-notes" x="291" y="200">Entry</text>
-<text class="sk-plan-garden" x="151" y="245">Front garden</text>
-</svg>
-<span>Example plan</span>
-</div>
-<span class="sk-lbl">Draw here</span><i class="xh"></i><i class="yh"></i><span class="rd" id="skrd"></span></div>
-<p class="sk-n">Drag to draw. Snaps to 1 ft, one small square is 5 ft. Sizes go in your message, and your drawing is attached when you submit the enquiry here.</p>
-</fieldset>
 <input type="text" name="_gotcha" id="fgot" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
 <div class="cx-send">
 <button class="cx-btn wa" type="button" data-via="wa"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.6c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.6.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5 1.9.8 2.6.9 3.6.7.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.2-.6-.4z"/></svg><span>Send on WhatsApp</span></button>
@@ -990,7 +826,6 @@ fill="none" stroke="#5b1a2c" stroke-width="3.4" stroke-linecap="square" stroke-l
 <div class="fbase"><span>© ARCH ACRE (SMC-Pvt) Ltd. Lahore, Pakistan.</span><span>Renders are design visualisations of proposed projects.</span></div></div></footer>
 <div class="glass" aria-label="Contact ARCH ACRE"><a class="gb gb-wa" href="https://wa.me/923347796096" target="_blank" rel="noopener" aria-label="WhatsApp ARCH ACRE, +92 334 7796096"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#25D366" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.6c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.6.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5 1.9.8 2.6.9 3.6.7.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.2-.6-.4z"/></svg></a><a class="gb gb-ig" href="https://www.instagram.com/archacre_/" target="_blank" rel="noopener" aria-label="ARCH ACRE on Instagram, @archacre_"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="igg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".35" stop-color="#fa7e1e"/><stop offset=".6" stop-color="#d62976"/><stop offset=".85" stop-color="#962fbf"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="3" y="3" width="18" height="18" rx="5.2" fill="none" stroke="url(#igg)" stroke-width="2"/><circle cx="12" cy="12" r="4.3" fill="none" stroke="url(#igg)" stroke-width="2"/><circle cx="17.4" cy="6.6" r="1.2" fill="url(#igg)"/></svg></a></div>
 
-<dialog id="skd" aria-label="Large sketch pad"><div class="skd-h"><div><b>Sketch your plot</b><span>Snaps to 1 ft · one small square is 5 ft</span></div><button type="button" class="btn solid" id="skdone">Done</button></div><div class="skd-b"></div></dialog>
 <dialog id="lb" aria-label="Image viewer"><figure><img id="lbi" alt=""></figure><p id="lbc"></p><button class="lbx" type="button" aria-label="Close">&#215;</button><button class="lbp" type="button" aria-label="Previous image">&#8592;</button><button class="lbn" type="button" aria-label="Next image">&#8594;</button></dialog>
 <script src="/portfolio.js"></script>
 <script>{
@@ -1164,60 +999,11 @@ else{$('#skip').onclick=endIntro;setTimeout(endIntro,4900)}}
 // brand band: replay the logo drawing each time it scrolls into view
 {const bv=$('#bv');if(RM)bv.classList.add('play');else new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){bv.classList.remove('play');void bv.offsetWidth;bv.classList.add('play')}}),{threshold:.45}).observe(bv)}
 
-// sketch pad: grows when you use it, full-screen mode, 1 ft snap, exports a PNG for the enquiry
-let sketchText=()=>'',sketchPNG=async()=>null;
-{const sk=$('.sketch'),rd=$('#skrd');if(sk){const sv=sk.querySelector('.sk-svg'),Ug=$('#sku'),NS='http://www.w3.org/2000/svg',skd=$('#skd');let tool='line',curEl=null,p0=null,lab=null;
-const ft=v=>(Math.abs(v)/10).toFixed(0)+'′';
-const has=()=>Ug.children.length>0;
-// viewBox follows the pad's real size: 80 ft across inline, more in full screen (10 units = 1 ft)
-const fit=()=>{const r=sv.getBoundingClientRect();if(!r.width)return;const full=sk.closest('#skd');const W=full?(r.width<700?600:Math.max(1000,Math.round(r.width/12*10/50)*50)):800;const k=W/r.width;sv.setAttribute('viewBox',`0 0 ${W} ${Math.round(r.height*k)}`);sv.style.setProperty('--fs',(12*k).toFixed(1)+'px')};
-new ResizeObserver(fit).observe(sv);
-const grow=on=>{sk.classList.toggle('big',!!on||has()||!!curEl||!!sk.closest('#skd'))};
-sk.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')grow(true)});
-sk.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!curEl)grow(false)});
-sk.addEventListener('focusin',()=>grow(true));
-sk.addEventListener('focusout',()=>setTimeout(()=>{if(!sk.contains(document.activeElement))grow(false)},0));
-const pt=e=>{const p=sv.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(sv.getScreenCTM().inverse());return{x:Math.round(q.x/10)*10,y:Math.round(q.y/10)*10}};
-const mk=(n,a)=>{const el=document.createElementNS(NS,n);for(const k in a)el.setAttribute(k,a[k]);return el};
-sketchText=()=>[...Ug.children].map(g=>{const el=g.firstElementChild,a=k=>+el.getAttribute(k);return el.tagName==='line'?`line ${(Math.hypot(a('x2')-a('x1'),a('y2')-a('y1'))/10).toFixed(1)} ft`:`rectangle ${ft(a('width'))} x ${ft(a('height'))}`}).join('; ').replace(/′/g,' ft');
-sk.querySelectorAll('.skb[data-t]').forEach(b=>b.onclick=()=>{tool=b.dataset.t;sk.querySelectorAll('.skb[data-t]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)})});
-sk.querySelector('[data-a=undo]').onclick=()=>{const g=Ug.lastElementChild;if(g)g.remove()};
-sk.querySelector('[data-a=clear]').onclick=()=>{Ug.innerHTML=''};
-// full screen: the same pad moves into a dialog and back, drawing kept
-const home=document.createComment('sketch');sk.before(home);
-const openFull=()=>{$('#skd .skd-b').append(sk);skd.showModal();sk.classList.add('big');document.body.classList.add('lbopen');requestAnimationFrame(fit)};
-const closeFull=()=>{if(skd.open)skd.close()};
-skd.addEventListener('close',()=>{home.after(sk);document.body.classList.remove('lbopen');grow(false);requestAnimationFrame(fit)});
-sk.querySelector('[data-a=full]').onclick=()=>{sk.closest('#skd')?closeFull():openFull()};
-$('#skdone').onclick=closeFull;
-sv.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();
-if(e.pointerType!=='mouse'&&!sk.classList.contains('big')){grow(true);return}
-sv.setPointerCapture(e.pointerId);p0=pt(e);const g=mk('g',{class:'ud'});curEl=tool==='line'?mk('line',{x1:p0.x,y1:p0.y,x2:p0.x,y2:p0.y}):mk('rect',{x:p0.x,y:p0.y,width:0,height:0});lab=mk('text',{x:p0.x,y:p0.y-6});g.append(curEl,lab);Ug.append(g)});
-sv.addEventListener('pointermove',e=>{const r=sk.getBoundingClientRect();sk.style.setProperty('--cx',(e.clientX-r.left)+'px');sk.style.setProperty('--cy',(e.clientY-r.top)+'px');const p=pt(e);rd.textContent=`X ${ft(p.x)}  Y ${ft(p.y)}`;
-if(!curEl)return;if(tool==='line'){curEl.setAttribute('x2',p.x);curEl.setAttribute('y2',p.y);lab.setAttribute('x',(p0.x+p.x)/2);lab.setAttribute('y',(p0.y+p.y)/2-8);lab.textContent=(Math.hypot(p.x-p0.x,p.y-p0.y)/10).toFixed(1)+'′'}else{const x=Math.min(p0.x,p.x),y=Math.min(p0.y,p.y),w=Math.abs(p.x-p0.x),h=Math.abs(p.y-p0.y);curEl.setAttribute('x',x);curEl.setAttribute('y',y);curEl.setAttribute('width',w);curEl.setAttribute('height',h);lab.setAttribute('x',x+w/2);lab.setAttribute('y',y-8);lab.textContent=ft(w)+' × '+ft(h)}});
-const end=()=>{if(curEl){const z=tool==='line'?(+curEl.getAttribute('x1')===+curEl.getAttribute('x2')&&+curEl.getAttribute('y1')===+curEl.getAttribute('y2')):(+curEl.getAttribute('width')===0||+curEl.getAttribute('height')===0);if(z)curEl.parentNode.remove()}curEl=null;grow(sk.matches(':hover'))};
-sv.addEventListener('pointerup',end);sv.addEventListener('pointercancel',end);
-// PNG export: drawing cropped to its extent, on the drafting grid, with an ARCH ACRE title strip
-sketchPNG=async title=>{if(!has())return null;const b=Ug.getBBox(),pad=60;
-const x0=Math.max(0,Math.floor((b.x-pad)/50)*50),y0=Math.max(0,Math.floor((b.y-pad)/50)*50);
-const w=Math.max(300,Math.ceil((b.x+b.width+pad-x0)/50)*50),h=Math.max(200,Math.ceil((b.y+b.height+pad-y0)/50)*50);
-const PX=1400,s=PX/w,PH=Math.round(h*s),fs=(15/s).toFixed(2),sw=(2.2/s).toFixed(2),TB=70;
-const shapes=[...Ug.children].map(g=>{const el=g.firstElementChild,t=g.querySelector('text');const a=[...el.attributes].map(x=>`${x.name}="${x.value}"`).join(' ');return `<${el.tagName} ${a} fill="rgba(91,26,44,.07)" stroke="#5B1A2C" stroke-width="${sw}" stroke-linecap="round"/>`+(t&&t.textContent?`<text x="${t.getAttribute('x')}" y="${t.getAttribute('y')}" font-size="${fs}" fill="#8a3a50" stroke="#f7f1ea" stroke-width="${(5/s).toFixed(2)}" paint-order="stroke" text-anchor="middle" font-family="Arial,sans-serif">${esc(t.textContent)}</text>`:'')}).join('');
-const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${PX}" height="${PH+TB}" viewBox="0 0 ${PX} ${PH+TB}"><rect width="100%" height="100%" fill="#f7f1ea"/><svg x="0" y="0" width="${PX}" height="${PH}" viewBox="${x0} ${y0} ${w} ${h}"><defs><pattern id="a" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="#5B1A2C" stroke-opacity=".12" stroke-width="${(1/s).toFixed(2)}"/></pattern><pattern id="b" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#a)"/><path d="M100 0H0V100" fill="none" stroke="#5B1A2C" stroke-opacity=".25" stroke-width="${(1/s).toFixed(2)}"/></pattern></defs><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="url(#b)"/>${shapes}</svg><rect y="${PH}" width="${PX}" height="${TB}" fill="#5B1A2C"/><text x="28" y="${PH+43}" font-family="Arial,sans-serif" font-size="22" fill="#fff" letter-spacing="2">ARCH ACRE</text><text x="200" y="${PH+43}" font-family="Arial,sans-serif" font-size="17" fill="#f1d9e0">Plot sketch${title?' · '+esc(title):''} · one small square = 5 ft</text></svg>`;
-const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await img.decode();
-const c=document.createElement('canvas');c.width=PX;c.height=PH+TB;c.getContext('2d').drawImage(img,0,0);
-return await new Promise(r=>c.toBlob(r,'image/png'))}}
-$$('#f .cx-btn').forEach(b=>b.addEventListener('pointermove',e=>{const r=b.getBoundingClientRect();b.style.setProperty('--mx',(e.clientX-r.left)+'px');b.style.setProperty('--my',(e.clientY-r.top)+'px')}))}
+$$('#f .cx-btn').forEach(b=>b.addEventListener('pointermove',e=>{const r=b.getBoundingClientRect();b.style.setProperty('--mx',(e.clientX-r.left)+'px');b.style.setProperty('--my',(e.clientY-r.top)+'px')}))
 
-// The website saves the brief and optional sketch. WhatsApp opens a separate message.
+// The website saves the brief. WhatsApp opens a separate message.
 const note=(t,k)=>{const n=$('#fnote');n.textContent=t;n.className='note on'+(k?' '+k:'')};
 let pendingEnquiry;
-const readSketchBase64=blob=>new Promise((resolve,reject)=>{
-  const reader=new FileReader();
-  reader.onload=()=>resolve(reader.result.split(',',2)[1]);
-  reader.onerror=reject;
-  reader.readAsDataURL(blob);
-});
 async function submitEnquiry(via){
   const required=[$('#fn'),$('#fc')];
   required.forEach(input=>input.closest('.cxf').classList.toggle('err',!input.value.trim()));
@@ -1226,9 +1012,9 @@ async function submitEnquiry(via){
 
   const name=$('#fn').value.trim(),contact=$('#fc').value.trim(),city=$('#fy').value.trim();
   const projectType=$('input[name=ft]:checked')?.value||'',plotSize=$('input[name=fs]:checked')?.value||'';
-  const message=$('#fm').value.trim(),sketchSizes=sketchText(),honeypot=$('#fgot').value;
+  const message=$('#fm').value.trim(),honeypot=$('#fgot').value;
   if(via==='wa'){
-    const msg=`Project enquiry for ARCH ACRE\nName: ${name}\nContact: ${contact}\nType: ${projectType||'-'}${plotSize?`\nPlot: ${plotSize}`:''}\nCity: ${city||'-'}${sketchSizes?`\nSketch: ${sketchSizes}`:''}\n\n${message}`;
+    const msg=`Project enquiry for ARCH ACRE\nName: ${name}\nContact: ${contact}\nType: ${projectType||'-'}${plotSize?`\nPlot: ${plotSize}`:''}\nCity: ${city||'-'}\n\n${message}`;
     const link=document.createElement('a');
     link.href='https://wa.me/923347796096?text='+encodeURIComponent(msg);
     link.target='_blank';link.rel='noopener';document.body.appendChild(link);link.click();link.remove();return;
@@ -1238,19 +1024,11 @@ async function submitEnquiry(via){
   if(button.disabled)return;
   const caption=button.lastElementChild,label=caption.textContent;
   button.disabled=true;caption.textContent='Submitting…';note('Submitting your enquiry…');
-  const fields={name,contact,projectType,plotSize,city,message,sketchSizes,honeypot};
-  const key=JSON.stringify([fields,$('#sku').innerHTML]);
+  const fields={name,contact,projectType,plotSize,city,message,honeypot};
+  const key=JSON.stringify(fields);
   try{
     if(pendingEnquiry?.key!==key){
-      let sketchBase64='',sketchNote='';
-      if(sketchSizes){
-        const png=await sketchPNG(name).catch(()=>null);
-        if(png&&png.size<=2*1024*1024)sketchBase64=await readSketchBase64(png).catch(()=>'');
-        if(!sketchBase64)sketchNote=png&&png.size>2*1024*1024
-          ?' The sketch image exceeded 2 MiB. Its dimensions were included.'
-          :' The sketch image could not be attached. Its dimensions were included.';
-      }
-      pendingEnquiry={key,payload:{requestId:crypto.randomUUID(),...fields,sketchBase64},sketchNote};
+      pendingEnquiry={key,payload:{requestId:crypto.randomUUID(),...fields}};
     }
     const response=await fetch('/api/enquiries',{
       method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(pendingEnquiry.payload),
@@ -1259,9 +1037,8 @@ async function submitEnquiry(via){
     if(!response.ok||receipt?.id==null){
       note(typeof receipt?.error==='string'?receipt.error:'The enquiry could not be saved. Please try again or use WhatsApp.','bad');return;
     }
-    const {payload,sketchNote}=pendingEnquiry;
     pendingEnquiry=null;
-    note(`Thank you. Your enquiry${payload.sketchBase64?' and sketch':''} has been received by ARCH ACRE.${sketchNote}`,'ok');
+    note('Thank you. Your enquiry has been received by ARCH ACRE.','ok');
   }catch{
     note('The enquiry could not be saved. Please try again or use WhatsApp.','bad');
   }finally{

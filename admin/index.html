@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Studio admin · ARCH ACRE</title>
+  <link rel="icon" href="/favicon.svg?v=pavilion" type="image/svg+xml">
+  <link rel="stylesheet" href="/admin/admin.css">
+  <script src="/admin/admin.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="/admin/" aria-label="ARCH ACRE admin">ARCH ACRE</a>
+      <div class="header-actions">
+        <a href="/">View website</a>
+        <button type="button" id="logout" class="button quiet" hidden>Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell" id="workspace">
+    <p class="feedback" role="status" id="app-status">Checking your session…</p>
+
+    <section class="login panel" id="login" aria-labelledby="login-heading" hidden>
+      <h1 id="login-heading">Studio admin</h1>
+      <p id="setup" hidden>Set an admin password from the project folder with <code>npm run admin:password</code>, then reload this page.</p>
+      <form id="login-form" hidden>
+        <label for="password">Admin password</label>
+        <input type="password" id="password" name="password" autocomplete="current-password" required>
+        <button class="button primary" type="submit">Sign in</button>
+      </form>
+      <p class="feedback" id="login-status" role="status" hidden></p>
+    </section>
+
+    <section id="dashboard" aria-labelledby="workspace-heading" hidden>
+      <div class="workspace-heading">
+        <h1 id="workspace-heading">Studio admin</h1>
+        <nav class="nav" aria-label="Admin sections">
+          <button type="button" id="show-enquiries" aria-controls="enquiries" aria-current="page">Enquiries</button>
+          <button type="button" id="show-portfolio" aria-controls="portfolio">Portfolio</button>
+        </nav>
+      </div>
+
+      <section class="pane" id="enquiries" aria-labelledby="enquiries-heading">
+        <div class="section-heading">
+          <h2 id="enquiries-heading">Enquiries</h2>
+          <label class="filter" for="enquiry-filter">Status
+            <select id="enquiry-filter">
+              <option value="">All statuses</option>
+              <option value="new">New</option>
+              <option value="in_review">In review</option>
+              <option value="responded">Responded</option>
+              <option value="archived">Archived</option>
+            </select>
+          </label>
+        </div>
+        <p class="feedback" id="enquiry-status" role="status" hidden></p>
+        <div class="split">
+          <div class="panel list-panel">
+            <ul class="listing" id="enquiry-list" aria-label="Enquiries"></ul>
+            <div class="pager" id="enquiry-pager" hidden>
+              <button type="button" class="button quiet" id="enquiry-prev">Previous</button>
+              <span id="enquiry-page"></span>
+              <button type="button" class="button quiet" id="enquiry-next">Next</button>
+            </div>
+          </div>
+          <section class="panel detail" aria-labelledby="enquiry-detail-heading">
+            <h3 id="enquiry-detail-heading" tabindex="-1">Enquiry details</h3>
+            <p class="empty" id="enquiry-placeholder">Select an enquiry to view the project brief.</p>
+            <div id="enquiry-detail" hidden>
+              <dl class="facts" id="enquiry-facts"></dl>
+              <p class="notification-actions" id="notification-actions" hidden>
+                <button class="button quiet" id="retry-notification" type="button">Retry email</button>
+              </p>
+              <h4>Project brief</h4>
+              <p class="long-text" id="enquiry-brief"></p>
+              <div id="enquiry-sketch" hidden>
+                <h4>Site sketch</h4>
+                <p class="long-text" id="enquiry-sketch-sizes"></p>
+                <img id="enquiry-sketch-image" class="sketch-preview" alt="Site sketch submitted with this enquiry" hidden>
+                <a id="enquiry-sketch-link" class="button quiet" download hidden>Download sketch</a>
+              </div>
+              <form class="status-form" id="enquiry-status-form">
+                <label for="enquiry-new-status">Enquiry status</label>
+                <select id="enquiry-new-status" required>
+                  <option value="new">New</option>
+                  <option value="in_review">In review</option>
+                  <option value="responded">Responded</option>
+                  <option value="archived">Archived</option>
+                </select>
+                <button class="button primary" type="submit">Save status</button>
+              </form>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="pane" id="portfolio" aria-labelledby="portfolio-heading" hidden>
+        <div class="section-heading">
+          <h2 id="portfolio-heading">Portfolio</h2>
+          <button class="button primary" type="button" id="new-project">New project</button>
+        </div>
+        <p class="feedback" id="portfolio-status" role="status" hidden></p>
+        <div class="split">
+          <div class="panel list-panel">
+            <label for="project-search" class="search-label">Search projects</label>
+            <input id="project-search" type="search" placeholder="Title, location or category">
+            <ul class="listing" id="project-list" aria-label="Portfolio projects"></ul>
+          </div>
+          <section class="panel detail" aria-labelledby="project-heading">
+            <h3 id="project-heading" tabindex="-1">Project editor</h3>
+            <p class="empty" id="project-placeholder">Select a project or create a new one.</p>
+            <form id="project-form" hidden>
+              <div class="field-grid">
+                <label>Project title<input name="t" required maxlength="160"></label>
+                <label>Project URL slug<input name="id" required maxlength="120" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" aria-describedby="slug-help"><small id="slug-help">Lowercase letters, numbers and hyphens.</small></label>
+                <label>Category<select name="cat" required></select></label>
+                <label>Location<input name="loc" maxlength="160"></label>
+              </div>
+              <label>Description<textarea name="desc" required maxlength="2500" rows="4"></textarea></label>
+
+              <fieldset>
+                <legend>Images</legend>
+                <p class="field-help">The first image is the cover. Add up to 32 JPEG, PNG or WebP files, at most 8 MiB each.</p>
+                <label for="project-image-input">Add images</label>
+                <input id="project-image-input" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+                <ul class="gallery" id="project-images" aria-label="Project images"></ul>
+                <p class="feedback" id="image-status" role="status" hidden></p>
+              </fieldset>
+
+              <details id="project-more">
+                <summary>Project details and search metadata</summary>
+                <div class="field-grid">
+                  <label>Year<input name="yr" maxlength="32"></label>
+                  <label>Area<input name="area" maxlength="80"></label>
+                  <label>Scope<input name="scope" maxlength="200"></label>
+                  <label>Project status<input name="st" maxlength="80"></label>
+                  <label>Collaborator<input name="co" maxlength="160"></label>
+                </div>
+                <label class="check"><input type="checkbox" name="uu"> The Urban Unit, Government of Punjab is the client</label>
+                <label>Tags<textarea name="tags" rows="3" aria-describedby="list-help"></textarea></label>
+                <label>Search keywords<textarea name="kw" rows="3" aria-describedby="list-help"></textarea></label>
+                <p class="field-help" id="list-help">Enter one tag or keyword per line.</p>
+              </details>
+
+              <label class="check"><input type="checkbox" name="published"> Publish on the website</label>
+              <p class="feedback" id="project-status" role="status" hidden></p>
+              <div class="form-actions">
+                <button class="button primary" type="submit">Save project</button>
+                <button class="button quiet" type="button" id="cancel-project">Cancel</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <template id="image-row">
+    <li class="image-row">
+      <img class="asset-thumb" alt="" loading="lazy" decoding="async">
+      <div>
+        <small class="asset-name"></small>
+        <label>Image description<input class="asset-alt" maxlength="300"></label>
+        <div class="image-actions">
+          <button type="button" class="button quiet move-up">Move up</button>
+          <button type="button" class="button quiet move-down">Move down</button>
+          <button type="button" class="button quiet remove-image">Remove</button>
+        </div>
+      </div>
+    </li>
+  </template>
+</body>
+</html>

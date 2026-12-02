@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://archacre.com/sitemap.xml

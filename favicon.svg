@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>ARCH ACRE</title>
+  <rect width="64" height="64" rx="13" fill="#282124"/>
+  <path d="M15 24 31 32V54L15 46Z" fill="#BC806A"/>
+  <path d="M31 32 50 22V44L31 54Z" fill="#DCAC84"/>
+  <path d="M37 37 45 33V47L37 51Z" fill="#282124"/>
+  <path d="M9 23 32 11 55 22 31 35Z" fill="#F2DEC3"/>
+</svg>

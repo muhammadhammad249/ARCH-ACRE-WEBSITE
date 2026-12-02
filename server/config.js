@@ -1,14 +1,15 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, lstatSync, mkdirSync, readFileSync } from 'node:fs';
+import { chmodSync, lstatSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openStore } from './store.js';
+import '../portfolio.js';
 
 export const root = fileURLToPath(new URL('../', import.meta.url));
 const defaultDataDir = join(root, 'data');
 export const dataDir = resolve(process.env.ARCH_ACRE_DATA_DIR || defaultDataDir);
 export const databaseFile = join(dataDir, 'arch-acre.sqlite');
-export const seedProjects = JSON.parse(readFileSync(new URL('./projects.seed.json', import.meta.url), 'utf8'));
+export const seedProjects = globalThis.ARCH_ACRE_PROJECTS;
 
 function protectWindowsDataDirectory() {
   if (lstatSync(dataDir).isSymbolicLink()) {

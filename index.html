@@ -797,7 +797,7 @@ background-position:10px 10px,10px 10px,calc(100% - 10px) 10px,calc(100% - 10px)
 <section class="page" data-r="practice">
 <div class="ph" data-d="plan"><div class="wrap"><div><h1>Practice</h1><p class="mute">A Lahore studio working across Pakistan.</p></div><svg viewBox="0 0 520 240" aria-hidden="true"></svg></div></div>
 <div class="band"><div class="wrap two prac">
-<figure><img id="pimg" alt="" loading="lazy"><figcaption id="pcap"></figcaption></figure>
+<figure><img id="pimg" src="img/golden-courtyard-with-reflecting-waterway.png" alt="Sunlit stone courtyard with arched walkways and a reflecting pool" loading="lazy"><figcaption id="pcap">ARCH ACRE</figcaption></figure>
 <div><p class="big">ARCH ACRE (SMC-Pvt) Ltd. was founded in 2025 to bring architecture, interiors, urban design and visualisation under one roof.</p>
 <p>Designs are practical and buildable. They respect local construction methods, material availability, climate and building regulations, and keep plans, elevations, sections and 3D models consistent so that what is approved is what gets built.</p>
 <p>The studio works with private clients, companies and public bodies, and partners with other practices on larger commissions.</p>
@@ -968,11 +968,6 @@ const T=[['Wazirabad','Gujranwala'],['Sarai Alamgir','Gujrat'],['Kathala','Gujra
 const X=220,y0=24,dy=552/(T.length-1);$('#rp').setAttribute('d',`M${X} 12V588`);
 $('#rg').innerHTML=T.map((t,i)=>{const y=y0+i*dy,L=i%2===0;return `<line x1="${L?X-14:X}" x2="${L?X:X+14}" y1="${y}" y2="${y}"/><circle cx="${X}" cy="${y}" r="5"/><text x="${L?X-24:X+24}" y="${y+5}" text-anchor="${L?'end':'start'}">${t[0]}${t[1]!==t[0]?` <tspan class="n">${t[1]}</tspan>`:''}</text>`}).join('');
 {const R=$('#route');const ys=[...R.querySelectorAll('circle')].map(c=>+c.getAttribute('cy'));const mn=Math.min(...ys),mx=Math.max(...ys);R.querySelectorAll('circle,text,line').forEach(el=>{const y=+(el.getAttribute('cy')||el.getAttribute('y')||el.getAttribute('y1')||mn);el.style.transitionDelay=(0.2+2.6*(y-mn)/((mx-mn)||1)).toFixed(2)+'s'})}
-
-// practice: founder portrait if founder.jpg is in the site folder, otherwise a studio render
-{const pi=$('#pimg'),pc=$('#pcap'),pp=P.find(p=>p.id==='luxury-kitchen-design')||P[0];
-const fb=()=>{if(pp){pi.src=src(pp.img[0][0]);pi.alt=pp.t;pc.textContent=`${pp.t}, ${pp.loc}`}else{pi.src='story-archacre.webp';pi.alt='ARCH ACRE design study';pc.textContent='ARCH ACRE'}};
-const f=new Image();f.onload=()=>{pi.src='founder.jpg';pi.alt='Ar. Usama Zafar, founder of ARCH ACRE';pc.textContent='Ar. Usama Zafar, Founder and Principal Architect'};f.onerror=fb;f.src='founder.jpg'}
 
 // page-head drawings
 const D={work:`<rect x="10" y="20" width="230" height="140"/><rect x="260" y="20" width="110" height="65"/><rect x="390" y="20" width="110" height="65"/><rect x="260" y="95" width="240" height="65"/><path d="M10 200h490M10 192v16M500 192v16"/><text x="232" y="226">${P.length} projects</text>`,

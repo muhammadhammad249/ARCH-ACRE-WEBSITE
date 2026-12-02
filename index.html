@@ -470,8 +470,8 @@ nav a::after{transition:transform .45s cubic-bezier(.6,0,.3,1)}
 /* reveal system */
 .rv{opacity:0;transform:translateY(30px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform 1s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--k,0)*90ms)}
 .rv.in{opacity:1;transform:none}
-.rv-h{opacity:0;transform:translateY(.3em);filter:blur(8px);transition:opacity 1s cubic-bezier(.2,.7,.2,1),transform 1.1s cubic-bezier(.2,.7,.2,1),filter 1s;transition-delay:calc(var(--k,0)*90ms)}
-.rv-h.in{opacity:1;transform:none;filter:none}
+.rv-h{opacity:0;transform:translateY(.3em);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--k,0)*70ms)}
+.rv-h.in{opacity:1;transform:none}
 /* cards: wine curtain lifts, image settles */
 .card figure::before{content:"";position:absolute;inset:0;background:var(--wine);z-index:1;transform-origin:top;transform:scaleY(1);transition:transform 1.05s cubic-bezier(.75,0,.2,1);transition-delay:calc(var(--k,0)*90ms + .1s);pointer-events:none}
 .card.in figure::before{transform:scaleY(0)}
@@ -499,8 +499,8 @@ nav a::after{transition:transform .45s cubic-bezier(.6,0,.3,1)}
 .cap button{transition:background .3s,color .3s}.cap button:hover{background:#fff;color:var(--wine)}
 /* project cover */
 .pcover{overflow:hidden}
-.pcover img{position:absolute;inset:-8% 0 0;height:116%;will-change:transform;animation:covIn 1.8s cubic-bezier(.2,.7,.2,1) both}
-@keyframes covIn{from{opacity:0;filter:blur(10px)}}
+.pcover img{position:absolute;inset:-8% 0 0;height:116%;will-change:transform;animation:covIn .7s cubic-bezier(.2,.7,.2,1) both}
+@keyframes covIn{from{opacity:0}}
 .pcover h1{animation:upIn 1.1s .25s cubic-bezier(.2,.8,.2,1) both}
 .pcover .bk,.pcover .pcm{animation:upIn 1s .45s cubic-bezier(.2,.8,.2,1) both}
 .pcm{margin:16px 0 0;color:#f0e6e9;font-size:16px;letter-spacing:.03em}
@@ -797,7 +797,7 @@ background-position:10px 10px,10px 10px,calc(100% - 10px) 10px,calc(100% - 10px)
 <section class="page" data-r="practice">
 <div class="ph" data-d="plan"><div class="wrap"><div><h1>Practice</h1><p class="mute">A Lahore studio working across Pakistan.</p></div><svg viewBox="0 0 520 240" aria-hidden="true"></svg></div></div>
 <div class="band"><div class="wrap two prac">
-<figure><img id="pimg" src="img/golden-courtyard-with-reflecting-waterway.png" alt="Sunlit stone courtyard with arched walkways and a reflecting pool" loading="lazy"><figcaption id="pcap">ARCH ACRE</figcaption></figure>
+<figure><img id="pimg" src="img/golden-courtyard-with-reflecting-waterway.webp" width="1089" height="1400" alt="Sunlit stone courtyard with arched walkways and a reflecting pool" loading="lazy" decoding="async"><figcaption id="pcap">ARCH ACRE</figcaption></figure>
 <div><p class="big">ARCH ACRE (SMC-Pvt) Ltd. was founded in 2025 to bring architecture, interiors, urban design and visualisation under one roof.</p>
 <p>Designs are practical and buildable. They respect local construction methods, material availability, climate and building regulations, and keep plans, elevations, sections and 3D models consistent so that what is approved is what gets built.</p>
 <p>The studio works with private clients, companies and public bodies, and partners with other practices on larger commissions.</p>
@@ -806,11 +806,11 @@ background-position:10px 10px,10px 10px,calc(100% - 10px) 10px,calc(100% - 10px)
 <div class="princ"><div><h3>Function and proportion first</h3><p>Circulation, light and scale are worked out in plan and section before any finish is chosen.</p></div>
 <div><h3>Buildable in Pakistan</h3><p>Details suit local contractors, available materials and the climate, from Lahore summers to Punjab monsoons.</p></div>
 <div><h3>One consistent set</h3><p>Drawings, renders and BOQs come from the same model, so numbers and images agree.</p></div></div></div></div>
-<div class="band nameb" id="our-name"><div class="wrap"><div class="dim"><span>Our name</span><i></i></div><div class="whead"><h2>From land to landmark</h2></div><article class="story"><figure><img src="story-arch.webp" alt="A travertine arch with a bronze keystone, titled ARCH" loading="lazy"></figure>
+<div class="band nameb" id="our-name"><div class="wrap"><div class="dim"><span>Our name</span><i></i></div><div class="whead"><h2>From land to landmark</h2></div><article class="story"><figure><img src="story-arch.webp" alt="A travertine arch with a bronze keystone, titled ARCH" loading="lazy" decoding="async"></figure>
 <div><h2>Arch</h2><p class="tag">Structure, strength, timeless design</p><p class="big">The arch is one of the oldest forms in building. It carries weight through its shape alone.</p><p>For us it stands for structure that is honest, materials that last and proportions that still look right decades later. It is the part of the name that is built.</p></div></article>
-<article class="story flip"><figure><img src="story-acre.webp" alt="Aerial view of rolling land with a site boundary and contour lines, titled ACRE" loading="lazy"></figure>
+<article class="story flip"><figure><img src="story-acre.webp" alt="Aerial view of rolling land with a site boundary and contour lines, titled ACRE" loading="lazy" decoding="async"></figure>
 <div><h2>Acre</h2><p class="tag">Land, site, context</p><p class="big">An acre is a measure of land. Every ARCH ACRE project starts there, with a real piece of ground.</p><p>Before anything is drawn we read the site: its levels and contours, orientation and sun, trees, access, neighbours and the rules that govern it. The building grows out of what the land already offers.</p></div></article>
-<article class="story"><figure><img src="story-archacre.webp" alt="A travertine house with tall arches at sunset, titled ARCH ACRE, design that rises from the land" loading="lazy"></figure>
+<article class="story"><figure><img src="story-archacre.webp" alt="A travertine house with tall arches at sunset, titled ARCH ACRE, design that rises from the land" loading="lazy" decoding="async"></figure>
 <div><h2>Arch + Acre</h2><p class="tag">From land to landmark</p><p class="big">Put together, the name describes the whole process: design that rises from the land.</p><p>The arch gives the work its structure, the acre gives it its place: a measured site turned into a building that belongs to its place and holds its own for years to come.</p><a class="btn" href="#contact">Start a project</a></div></article></div></div>
 <div class="band regb"><div class="wrap"><div class="dim"><span>Registered with</span><i></i></div>
 <ul class="regs"><li><img src="logos/secp.svg" class="sq" alt="Securities and Exchange Commission of Pakistan (SECP)" title="Securities and Exchange Commission of Pakistan (SECP)" loading="lazy"></li><li><img src="logos/fbr.svg" alt="Federal Board of Revenue (FBR)" title="Federal Board of Revenue (FBR)" loading="lazy"></li><li><img src="logos/pra.svg" alt="Punjab Revenue Authority (PRA)" title="Punjab Revenue Authority (PRA)" loading="lazy"></li><li><img src="logos/pcatp.svg" class="sq" alt="Pakistan Council of Architects and Town Planners (PCATP)" title="Pakistan Council of Architects and Town Planners (PCATP)" loading="lazy"></li></ul></div></div>
@@ -916,7 +916,7 @@ const city=p=>p.loc.split(',')[0].trim(),slug=s=>s.toLowerCase().replace(/[^a-z0
 const label=p=>['Pakistan','Punjab'].includes(city(p))?p.cat:city(p);
 const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const SIZES={xl:'(max-width:560px) 100vw, (max-width:900px) 50vw, 66vw',w:'100vw',d:'(max-width:560px) 100vw, (max-width:900px) 50vw, 34vw'};
-const card=(p,cls='',k=0)=>`<a class="card rv ${cls}" style="--k:${k}" href="#project-${p.id}"><figure><img src="${sm(p.img[0][0])}" srcset="${srcset(p.img[0][0])}" sizes="${SIZES[cls]||SIZES.d}" width="${p.img[0][1]}" height="${p.img[0][2]}" alt="${esc((p.alt&&p.alt[0])||p.t+', '+p.loc)}" loading="lazy" decoding="async"></figure><div class="tx"><h3>${esc(p.t)}</h3><span>${esc(label(p))}</span></div>${p.tags&&p.tags.length?`<ul class="ctags">${p.tags.slice(0,3).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</a>`;
+const card=(p,cls='',k=0)=>{const full=cls==='xl'||cls==='w';const imgAttr=full?`src="${src(p.img[0][0])}"`:`src="${sm(p.img[0][0])}" srcset="${srcset(p.img[0][0])}" sizes="${SIZES[cls]||SIZES.d}"`;return `<a class="card rv ${cls}" style="--k:${k}" href="#project-${p.id}"><figure><img ${imgAttr} width="${p.img[0][1]}" height="${p.img[0][2]}" alt="${esc((p.alt&&p.alt[0])||p.t+', '+p.loc)}" loading="lazy" decoding="async"></figure><div class="tx"><h3>${esc(p.t)}</h3><span>${esc(label(p))}</span></div>${p.tags&&p.tags.length?`<ul class="ctags">${p.tags.slice(0,3).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</a>`};
 // grid rhythm that always closes the last row: 9-card cycle, then a fitted tail
 const SZ=['xl','','','l','l','','','',''];
 const TAIL={1:['w'],2:['l','l'],3:['','',''],4:['l','l','l','l'],5:['xl','','','l','l'],6:['xl','','','','',''],7:['xl','','','l','l','l','l'],8:['xl','','','l','l','','','']};
@@ -936,11 +936,11 @@ $('#svch').innerHTML=svcHTML(0);$('#svcf').innerHTML=svcHTML(1);
 // home
 const featured=['farm-house-dg-khan','sarai-alamgir-urban-beautification','amar-bashir-4-kanal-residence','hafizabad-urban-beautification','luxury-house-interior-427-s-phase-7','tanda-park','liberty-market-revitalization'].map(id=>P.find(x=>x.id===id)).filter(Boolean);
 const H=featured.length?featured:P.slice(0,7);
-$('#slides').innerHTML=H.map((p,i)=>`<div class="slide${i?'':' on'}"><img src="${src(p.img[0][0])}" srcset="${srcset(p.img[0][0])}" sizes="100vw" alt="${esc((p.alt&&p.alt[0])||p.t+', '+p.loc)}" ${i?'loading="lazy"':'fetchpriority="high"'}></div>`).join('');
+$('#slides').innerHTML=H.map((p,i)=>`<div class="slide${i?'':' on'}"><img src="${src(p.img[0][0])}" width="${p.img[0][1]}" height="${p.img[0][2]}" alt="${esc((p.alt&&p.alt[0])||p.t+', '+p.loc)}" ${i?'loading="lazy"':'fetchpriority="high"'} decoding="async"></div>`).join('');
 $('#slides').dataset.par='.22';
 {const h=$('.hcopy h1');h.innerHTML=h.textContent.trim().split(/\s+/).map((w,i)=>`<span class="w"><span style="--k:${i}">${esc(w)}</span></span>`).join(' ')}
 let hi=0,ht;const sl=$$('.slide');
-const show=i=>{if(!H.length)return;hi=(i+H.length)%H.length;sl.forEach((s,k)=>s.classList.toggle('on',k===hi));const c=$('#capt');c.classList.remove('sw');void c.offsetWidth;c.classList.add('sw');c.textContent=H[hi].id==='hafizabad-urban-beautification'?'PepsiCo Head Office, Lahore':`${H[hi].t}, ${label(H[hi])}`};
+const show=i=>{if(!H.length)return;hi=(i+H.length)%H.length;sl.forEach((s,k)=>s.classList.toggle('on',k===hi));const nx=H[(hi+1)%H.length];if(nx)new Image().src=src(nx.img[0][0]);const c=$('#capt');c.classList.remove('sw');void c.offsetWidth;c.classList.add('sw');c.textContent=H[hi].id==='hafizabad-urban-beautification'?'PepsiCo Head Office, Lahore':`${H[hi].t}, ${label(H[hi])}`};
 const auto=()=>{clearInterval(ht);if(!RM&&H.length>1)ht=setInterval(()=>show(hi+1),6500)};
 if(H.length)show(0);else $('#capt').textContent=portfolioEmpty;
 $('#prev').hidden=$('#next').hidden=H.length<2;
@@ -993,15 +993,15 @@ function project(id){let i=P.findIndex(p=>p.id===id);if(i<0&&Object.hasOwn(ALIAS
 const rel=P.filter(x=>x.cat===p.cat&&x.id!==p.id).slice(0,3);
 const info=[['Location',p.loc],['Discipline',p.cat],p.uu?['Client','The Urban Unit, Government of Punjab']:0,p.co?['In collaboration with',p.co]:0,p.yr?['Year',p.yr]:0,p.area?['Area',p.area]:0,p.scope?['Scope',p.scope]:0,p.st?['Status',p.st]:0].filter(Boolean);
 GAL=p.img.map(m=>m[0]);GALT=p.alt||[];GT=p.t;const rest=p.img.slice(1),odd=rest.length%2;
-$('#proj').innerHTML=`<div class="pcover"><img src="${src(p.img[0][0])}" srcset="${srcset(p.img[0][0])}" sizes="100vw" alt="${esc((p.alt&&p.alt[0])||p.t+', '+p.loc)}" data-par=".22"><div class="wrap"><a class="bk" href="#work">&#8592; All work</a><h1>${esc(p.t)}</h1><p class="pcm">${esc(p.cat)} &middot; ${esc(label(p)===p.cat?p.loc:city(p))}</p></div></div>
+$('#proj').innerHTML=`<div class="pcover"><img src="${src(p.img[0][0])}" width="${p.img[0][1]}" height="${p.img[0][2]}" alt="${esc((p.alt&&p.alt[0])||p.t+', '+p.loc)}" data-par=".22" fetchpriority="high" decoding="async"><div class="wrap"><a class="bk" href="#work">&#8592; All work</a><h1>${esc(p.t)}</h1><p class="pcm">${esc(p.cat)} &middot; ${esc(label(p)===p.cat?p.loc:city(p))}</p></div></div>
 <div class="band"><div class="wrap"><div class="pinfo"><dl>${info.map(([a,b],k)=>`<div class="rv" style="--k:${k}"><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
 <div class="rv pdesc"><p class="big">${esc(p.desc)}</p>${p.tags&&p.tags.length?`<ul class="ptags" aria-label="Tags">${p.tags.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}<div class="pact"><a class="btn solid" href="#contact">Discuss a similar project</a>${p.img.length>1?`<button class="btn" type="button" data-lb="0">View all ${p.img.length} images</button>`:''}</div></div></div>
-${rest.length?`<div class="gal${odd?' odd':''}">${rest.map((m,k)=>`<button type="button" class="gi rv${m[2]>m[1]?' tall':''}" style="--k:${(k+odd)%2}" data-lb="${k+1}" aria-label="Open image ${k+2} of ${p.img.length}"><img src="${sm(m[0])}" srcset="${srcset(m[0])}" sizes="${odd&&!k?'(max-width:1240px) 100vw, 1240px':'(max-width:760px) 100vw, 620px'}" width="${m[1]}" height="${m[2]}" alt="${esc((p.alt&&p.alt[k+1])||p.t+', view '+(k+2))}" loading="lazy" decoding="async"></button>`).join('')}</div>`:''}
+${rest.length?`<div class="gal${odd?' odd':''}">${rest.map((m,k)=>{const wide=odd&&!k;const imgAttr=wide?`src="${src(m[0])}"`:`src="${sm(m[0])}" srcset="${srcset(m[0])}" sizes="(max-width:760px) 100vw, 620px"`;return `<button type="button" class="gi rv${m[2]>m[1]?' tall':''}" style="--k:${(k+odd)%2}" data-lb="${k+1}" aria-label="Open image ${k+2} of ${p.img.length}"><img ${imgAttr} width="${m[1]}" height="${m[2]}" alt="${esc((p.alt&&p.alt[k+1])||p.t+', view '+(k+2))}" loading="lazy" decoding="async"></button>`}).join('')}</div>`:''}
 <div class="pnav"><a href="#project-${pr.id}"><span>&#8592; Previous project</span><b>${esc(pr.t)}</b></a><a href="#project-${nx.id}"><span>Next project &#8594;</span><b>${esc(nx.t)}</b></a></div></div></div>
 ${rel.length?`<div class="band" style="padding-top:0"><div class="wrap"><div class="dim"><span>More ${esc(p.cat.toLowerCase())}</span><i></i></div><div class="grid">${cards(rel)}</div></div></div>`:''}`;
 setMeta(`${p.t} | ARCH ACRE`,p.desc,(p.kw||[]).join(', '));return true}
 const lb=$('#lb'),lbi=$('#lbi');let li=0;
-const lbShow=k=>{li=(k+GAL.length)%GAL.length;lbi.classList.remove('sh');void lbi.offsetWidth;lbi.src=src(GAL[li]);lbi.alt=GALT[li]||`${GT}, view ${li+1}`;lbi.classList.add('sh');$('#lbc').textContent=`${GT}  ·  ${li+1} / ${GAL.length}`;lb.classList.toggle('one',GAL.length<2)};
+const lbShow=k=>{li=(k+GAL.length)%GAL.length;lbi.classList.remove('sh');void lbi.offsetWidth;lbi.src=src(GAL[li]);lbi.alt=GALT[li]||`${GT}, view ${li+1}`;lbi.classList.add('sh');if(GAL.length>1)new Image().src=src(GAL[(li+1)%GAL.length]);$('#lbc').textContent=`${GT}  ·  ${li+1} / ${GAL.length}`;lb.classList.toggle('one',GAL.length<2)};
 document.addEventListener('click',e=>{const t=e.target.closest('[data-lb]');if(!t)return;lbShow(+t.dataset.lb);lb.showModal();document.body.classList.add('lbopen')});
 lb.addEventListener('close',()=>document.body.classList.remove('lbopen'));
 $('.lbx').onclick=()=>lb.close();$('.lbp').onclick=()=>lbShow(li-1);$('.lbn').onclick=()=>lbShow(li+1);

@@ -1,9 +1,10 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { waitUntil } from '@vercel/functions';
 import express from 'express';
 import { openSiteStore, root, seedProjects } from './config.js';
-import { readMailConfig, sendEnquiryImmediately, startMailWorker } from './mail.js';
+import { deliverNotification, readMailConfig, startMailWorker } from './mail.js';
 import { hashPassword, verifyPassword } from './password.js';
 import {
   enquiryStatuses, HttpError, object, prepareMedia, projectSlug, uuid, validateEnquiry, validateProject,
@@ -161,7 +162,11 @@ app.post('/api/enquiries', enquiryLimit, jsonBody('3mb'), async (req, res) => {
   const { enquiry, sketch } = await validateEnquiry(req.body);
   const result = await store.createEnquiry(enquiry, sketch, Boolean(mail));
   if (result.conflict) throw new HttpError(409, 'This request ID already belongs to another enquiry. Reload the form and try again.');
-  if (isVercel && mail && result.created) await sendEnquiryImmediately(store, mail, result.id);
+  if (isVercel && mail) {
+    waitUntil(deliverNotification(store, mail, result.id).catch(error => {
+      console.error(`Could not process the email notification for enquiry ${result.id}.`, error);
+    }));
+  }
   res.status(result.created ? 201 : 200).json({ id: result.id });
 });
 
@@ -227,7 +232,7 @@ admin.post('/enquiries/:id/retry-notification', jsonBody('2kb'), async (req, res
     throw new HttpError(409, 'Only failed email notifications can be retried.');
   }
   if (isVercel) {
-    const mailStatus = await sendEnquiryImmediately(store, mail, id);
+    const mailStatus = await deliverNotification(store, mail, id) ?? 'pending';
     return res.json({ mailStatus });
   }
   res.json({ mailStatus: 'pending' });

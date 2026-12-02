@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { createClient } from '@libsql/client';
+import { createClient } from '@libsql/client/web';
 
 const SCHEMA_VERSION = 2;
 
@@ -369,21 +369,7 @@ export async function openStore(target, seedProjects) {
         return bytesFrom(row?.sketch);
       },
 
-      async getEnquiryForNotification(id) {
-        const detail = await driver.get(`SELECT ${enquiryDetails}, e.sketch FROM enquiries AS e WHERE e.id = ?`, [id]);
-        if (!detail) return undefined;
-        return { ...detail, sketch: bytesFrom(detail.sketch) };
-      },
-
-      async setNotificationResult(id, status) {
-        await driver.run(`
-          UPDATE enquiry_notifications
-          SET status = ?, attempts = attempts + 1, lease_token = NULL, lease_expires_at_ms = NULL
-          WHERE enquiry_id = ?
-        `, [status, id]);
-      },
-
-      claimNotification(nowMs, leaseMs) {
+      claimNotification(nowMs, leaseMs, enquiryId = null) {
         return driver.transaction(async tx => {
           const lease = randomUUID();
           const row = await tx.get(`
@@ -391,12 +377,13 @@ export async function openStore(target, seedProjects) {
             SET status = 'leased', attempts = attempts + 1, lease_token = ?, lease_expires_at_ms = ?
             WHERE enquiry_id = (
               SELECT enquiry_id FROM enquiry_notifications
-              WHERE (status = 'queued' AND next_at_ms <= ?) OR (status = 'leased' AND lease_expires_at_ms <= ?)
+              WHERE (? IS NULL OR enquiry_id = ?)
+                AND ((status = 'queued' AND next_at_ms <= ?) OR (status = 'leased' AND lease_expires_at_ms <= ?))
               ORDER BY CASE status WHEN 'queued' THEN next_at_ms ELSE lease_expires_at_ms END, enquiry_id
               LIMIT 1
             )
             RETURNING enquiry_id AS id, attempts
-          `, [lease, nowMs + leaseMs, nowMs, nowMs]);
+          `, [lease, nowMs + leaseMs, enquiryId, enquiryId, nowMs, nowMs]);
           if (!row) return undefined;
           const detail = await tx.get(`SELECT ${enquiryDetails}, e.sketch FROM enquiries AS e WHERE e.id = ?`, [row.id]);
           return { ...detail, sketch: bytesFrom(detail.sketch), lease, attempts: Number(row.attempts) };

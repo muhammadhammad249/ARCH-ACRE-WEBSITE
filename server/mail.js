@@ -140,47 +140,33 @@ async function composeAndSend(config, enquiry) {
   await sendSmtp(config, { from, to: [to], size: content.length }, content);
 }
 
-export async function sendEnquiryImmediately(store, config, enquiryId) {
-  if (!config) return 'none';
-  const enquiry = await store.getEnquiryForNotification(enquiryId);
-  if (!enquiry) return 'failed';
-  let status = 'failed';
-  try {
-    await composeAndSend(config, enquiry);
-    status = 'sent';
-  } catch (error) {
-    console.error(`Enquiry ${enquiryId} email delivery failed:`, error?.message || error);
+export async function deliverNotification(store, config, enquiryId) {
+  const enquiry = await store.claimNotification(Date.now(), leaseMs, enquiryId);
+  if (!enquiry) return;
+
+  let outcome = { status: 'failed' };
+  if (enquiry.attempts <= maxAttempts) {
+    try {
+      await composeAndSend(config, enquiry);
+      outcome = { status: 'sent' };
+    } catch (error) {
+      console.error(`Enquiry ${enquiry.id} email delivery failed:`, error?.message || error);
+      if (!enquiryId && enquiry.attempts < maxAttempts) {
+        outcome = { status: 'pending', nextAt: Date.now() + firstRetryMs * 2 ** (enquiry.attempts - 1) };
+      }
+    }
   }
-  await store.setNotificationResult(enquiryId, status);
-  return status;
+  await store.finishNotification(enquiry.id, enquiry.lease, outcome);
+  return outcome.status;
 }
 
 export function startMailWorker(store, config) {
   if (!config) return async () => {};
   let active;
 
-  async function deliverNotification() {
-    const enquiry = await store.claimNotification(Date.now(), leaseMs);
-    if (!enquiry) return;
-
-    let outcome = { status: 'failed' };
-    if (enquiry.attempts <= maxAttempts) {
-      try {
-        await composeAndSend(config, enquiry);
-        outcome = { status: 'sent' };
-      } catch (error) {
-        console.error(`Enquiry ${enquiry.id} email delivery failed:`, error?.message || error);
-        if (enquiry.attempts < maxAttempts) {
-          outcome = { status: 'pending', nextAt: Date.now() + firstRetryMs * 2 ** (enquiry.attempts - 1) };
-        }
-      }
-    }
-    await store.finishNotification(enquiry.id, enquiry.lease, outcome);
-  }
-
   function poll() {
     if (active) return;
-    active = deliverNotification().catch(() => {
+    active = deliverNotification(store, config).catch(() => {
       console.error('Could not update the enquiry notification queue.');
     }).finally(() => { active = undefined; });
   }

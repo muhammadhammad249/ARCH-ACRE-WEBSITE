@@ -33,8 +33,19 @@ for (const vercelHost of [process.env.VERCEL_URL, process.env.VERCEL_PROJECT_PRO
 const hosts = new Set([...origins].map(origin => new URL(origin).host));
 const wwwHost = configuredOrigin?.hostname === 'archacre.com' ? `www.${configuredOrigin.host}` : undefined;
 
-const mail = readMailConfig();
-const store = await openSiteStore();
+let mail;
+try {
+  mail = readMailConfig();
+} catch (cause) {
+  throw Object.assign(new Error('Could not configure email notifications.', { cause }), {
+    code: 'ARCH_ACRE_MAIL_CONFIGURATION',
+  });
+}
+const store = await openSiteStore().catch(cause => {
+  throw Object.assign(new Error('Could not open the site database.', { cause }), {
+    code: 'ARCH_ACRE_DATABASE_UNAVAILABLE',
+  });
+});
 if (process.env.ARCH_ACRE_ADMIN_PASSWORD && !await store.getPasswordHash()) {
   const initialPassword = process.env.ARCH_ACRE_ADMIN_PASSWORD;
   if (initialPassword.length >= 12 && Buffer.byteLength(initialPassword) <= 256) {

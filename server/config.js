@@ -43,7 +43,9 @@ export async function openSiteStore() {
     return openStore({ url: tursoUrl, authToken: process.env.TURSO_AUTH_TOKEN?.trim() }, seedProjects);
   }
   if (process.env.VERCEL === '1' && ['production', 'preview'].includes(process.env.VERCEL_ENV)) {
-    throw new Error('Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN to use a persistent database on Vercel.');
+    throw Object.assign(new Error('Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN to use a persistent database on Vercel.'), {
+      code: 'ARCH_ACRE_DATABASE_NOT_CONFIGURED',
+    });
   }
   const createdDirectory = mkdirSync(dataDir, { recursive: true, mode: 0o700 });
   if (process.platform === 'win32' && (createdDirectory || dataDir === defaultDataDir)) {

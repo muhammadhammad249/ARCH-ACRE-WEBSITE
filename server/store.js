@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
+import { createClient } from '@libsql/client';
 
 const SCHEMA_VERSION = 2;
 
@@ -22,16 +23,92 @@ function enableWal(db) {
   db.exec('PRAGMA busy_timeout = 5000');
 }
 
-function transaction(db, operation, mode = '') {
-  db.exec(mode ? `BEGIN ${mode}` : 'BEGIN');
-  try {
-    const result = operation();
-    db.exec('COMMIT');
-    return result;
-  } catch (error) {
-    if (db.isTransaction) db.exec('ROLLBACK');
-    throw error;
-  }
+function createLocalDriver(filename) {
+  const db = new DatabaseSync(filename);
+  enableWal(db);
+
+  const wrap = target => ({
+    async get(sql, args = []) {
+      return target.prepare(sql).get(...args);
+    },
+    async all(sql, args = []) {
+      return target.prepare(sql).all(...args);
+    },
+    async run(sql, args = []) {
+      return { changes: Number(target.prepare(sql).run(...args).changes) };
+    },
+    async exec(sql) {
+      target.exec(sql);
+    },
+  });
+
+  const base = wrap(db);
+  return {
+    ...base,
+    isLocal: true,
+    async transaction(operation, mode = '') {
+      db.exec(mode ? `BEGIN ${mode}` : 'BEGIN');
+      try {
+        const result = await operation(base);
+        db.exec('COMMIT');
+        return result;
+      } catch (error) {
+        if (db.isTransaction) db.exec('ROLLBACK');
+        throw error;
+      }
+    },
+    async close() {
+      db.close();
+    },
+  };
+}
+
+function createLibsqlDriver(url, authToken) {
+  const client = createClient({ url, authToken });
+
+  const wrap = executor => ({
+    async get(sql, args = []) {
+      const result = await executor.execute({ sql, args });
+      return result.rows[0];
+    },
+    async all(sql, args = []) {
+      const result = await executor.execute({ sql, args });
+      return result.rows;
+    },
+    async run(sql, args = []) {
+      const result = await executor.execute({ sql, args });
+      return { changes: Number(result.rowsAffected ?? 0) };
+    },
+    async exec(sql) {
+      if (typeof executor.executeMultiple === 'function') {
+        await executor.executeMultiple(sql);
+      } else {
+        for (const statement of sql.split(';').map(s => s.trim()).filter(Boolean)) {
+          await executor.execute(statement);
+        }
+      }
+    },
+  });
+
+  const base = wrap(client);
+  return {
+    ...base,
+    isLocal: false,
+    async transaction(operation) {
+      const tx = await client.transaction('write');
+      try {
+        const result = await operation(wrap(tx));
+        await tx.commit();
+        return result;
+      } catch (error) {
+        await tx.rollback();
+        throw error;
+      }
+    },
+    async close() {
+      client.close();
+    },
+  };
 }
 
 function projectDocument(project, id) {
@@ -46,14 +123,16 @@ function readProject(row, includePublished) {
   return project;
 }
 
-function migrate(db, seedProjects) {
-  transaction(db, () => {
-    const { user_version: version } = db.prepare('PRAGMA user_version').get();
-    if (version === SCHEMA_VERSION) return;
-    if (version < 0 || version > SCHEMA_VERSION) throw new Error(`Unsupported SQLite schema version ${version}.`);
+async function migrate(driver, seedProjects) {
+  await driver.transaction(async tx => {
+    const tables = await tx.all(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('projects', 'enquiry_notifications')",
+    );
+    const existing = new Set(tables.map(row => row.name));
+    if (existing.has('projects') && existing.has('enquiry_notifications')) return;
 
-    if (version === 0) {
-      db.exec(`
+    if (!existing.has('projects')) {
+      await tx.exec(`
       CREATE TABLE projects (
         id TEXT PRIMARY KEY,
         document TEXT NOT NULL CHECK (json_valid(document)),
@@ -99,165 +178,127 @@ function migrate(db, seedProjects) {
       CREATE INDEX admin_sessions_expiry ON admin_sessions (expires_at_ms);
       `);
 
-      const insertSeed = db.prepare('INSERT INTO projects VALUES (?, ?, 1, ?)');
-      seedProjects.forEach((project, position) => {
-        insertSeed.run(project.id, projectDocument(project, project.id), position);
-      });
+      for (let position = 0; position < seedProjects.length; position += 1) {
+        const project = seedProjects[position];
+        await tx.run('INSERT INTO projects VALUES (?, ?, 1, ?)', [
+          project.id,
+          projectDocument(project, project.id),
+          position,
+        ]);
+      }
     }
 
-    db.exec(`
-      CREATE TABLE enquiry_notifications (
-        enquiry_id TEXT PRIMARY KEY REFERENCES enquiries(id) ON DELETE CASCADE,
-        status TEXT NOT NULL DEFAULT 'queued' CHECK (status IN ('queued', 'leased', 'sent', 'failed')),
-        attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
-        next_at_ms INTEGER NOT NULL,
-        lease_token TEXT,
-        lease_expires_at_ms INTEGER,
-        CHECK ((status = 'leased' AND lease_token IS NOT NULL AND lease_expires_at_ms IS NOT NULL)
-          OR (status <> 'leased' AND lease_token IS NULL AND lease_expires_at_ms IS NULL))
-      ) STRICT;
-      CREATE INDEX enquiry_notifications_ready ON enquiry_notifications (next_at_ms) WHERE status = 'queued';
-      CREATE INDEX enquiry_notifications_expired ON enquiry_notifications (lease_expires_at_ms) WHERE status = 'leased';
-    `);
-    db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
+    if (!existing.has('enquiry_notifications')) {
+      await tx.exec(`
+        CREATE TABLE enquiry_notifications (
+          enquiry_id TEXT PRIMARY KEY REFERENCES enquiries(id) ON DELETE CASCADE,
+          status TEXT NOT NULL DEFAULT 'queued' CHECK (status IN ('queued', 'leased', 'sent', 'failed')),
+          attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+          next_at_ms INTEGER NOT NULL,
+          lease_token TEXT,
+          lease_expires_at_ms INTEGER,
+          CHECK ((status = 'leased' AND lease_token IS NOT NULL AND lease_expires_at_ms IS NOT NULL)
+            OR (status <> 'leased' AND lease_token IS NULL AND lease_expires_at_ms IS NULL))
+        ) STRICT;
+        CREATE INDEX enquiry_notifications_ready ON enquiry_notifications (next_at_ms) WHERE status = 'queued';
+        CREATE INDEX enquiry_notifications_expired ON enquiry_notifications (lease_expires_at_ms) WHERE status = 'leased';
+      `);
+    }
+
+    if (driver.isLocal) await tx.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   }, 'IMMEDIATE');
 }
 
 function bytesFrom(value) {
-  return value == null ? undefined : Buffer.from(value.buffer, value.byteOffset, value.byteLength);
+  if (value == null) return undefined;
+  if (value instanceof ArrayBuffer) return Buffer.from(value);
+  return Buffer.from(value.buffer, value.byteOffset, value.byteLength);
 }
 
-export function openStore(filename, seedProjects) {
-  const db = new DatabaseSync(filename);
+const mediaVisibility = `EXISTS (
+  SELECT 1 FROM projects, json_each(projects.document, '$.img') AS images
+  WHERE projects.published = 1 AND json_extract(images.value, '$[0]') = media.stem
+) AS published`;
+
+const enquiryDetails = `e.id, e.received_at AS receivedAt, e.name, e.contact, e.project_type AS projectType,
+  e.plot_size AS plotSize, e.city, e.message, e.sketch_sizes AS sketchSizes`;
+
+const enquirySummary = `${enquiryDetails}, e.status, e.sketch IS NOT NULL AS hasSketch,
+  CASE n.status
+    WHEN 'queued' THEN 'pending'
+    WHEN 'leased' THEN 'pending'
+    ELSE COALESCE(n.status, 'none')
+  END AS mailStatus`;
+
+const enquiriesWithNotifications = `FROM enquiries AS e
+  LEFT JOIN enquiry_notifications AS n ON n.enquiry_id = e.id`;
+
+export async function openStore(target, seedProjects) {
+  const driver = typeof target === 'object' && target?.url
+    ? createLibsqlDriver(target.url, target.authToken)
+    : createLocalDriver(target);
+
   try {
-    enableWal(db);
-    migrate(db, seedProjects);
-
-    const checkReadable = db.prepare('SELECT id FROM projects LIMIT 1');
-    const allProjects = db.prepare('SELECT document, published FROM projects ORDER BY position');
-    const publishedProjects = db.prepare('SELECT document FROM projects WHERE published = 1 ORDER BY position');
-    const findProject = db.prepare('SELECT document, published FROM projects WHERE id = ?');
-    const insertProject = db.prepare(`
-      INSERT INTO projects (id, document, published, position)
-      VALUES (?, ?, ?, (SELECT COALESCE(MAX(position) + 1, 0) FROM projects))
-      ON CONFLICT (id) DO NOTHING
-    `);
-    const updateProject = db.prepare('UPDATE projects SET document = ?, published = ? WHERE id = ?');
-
-    const insertMedia = db.prepare('INSERT INTO media (stem, width, height, full, thumbnail) VALUES (?, ?, ?, ?, ?)');
-    const mediaVisibility = `EXISTS (
-      SELECT 1 FROM projects, json_each(projects.document, '$.img') AS images
-      WHERE projects.published = 1 AND json_extract(images.value, '$[0]') = media.stem
-    ) AS published`;
-    const fetchMedia = db.prepare(`SELECT width, height, full, thumbnail, ${mediaVisibility} FROM media WHERE stem = ?`);
-    const fetchMediaInfo = db.prepare(`SELECT width, height, ${mediaVisibility} FROM media WHERE stem = ?`);
-
-    const insertEnquiry = db.prepare(`
-      INSERT INTO enquiries (id, request_id, fingerprint, received_at, name, contact,
-        project_type, plot_size, city, message, sketch_sizes, sketch)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT (request_id) DO NOTHING RETURNING id
-    `);
-    const findEnquiry = db.prepare('SELECT id, fingerprint FROM enquiries WHERE request_id = ?');
-    const enquiryDetails = `e.id, e.received_at AS receivedAt, e.name, e.contact, e.project_type AS projectType,
-      e.plot_size AS plotSize, e.city, e.message, e.sketch_sizes AS sketchSizes`;
-    const enquirySummary = `${enquiryDetails}, e.status, e.sketch IS NOT NULL AS hasSketch,
-      CASE n.status
-        WHEN 'queued' THEN 'pending'
-        WHEN 'leased' THEN 'pending'
-        ELSE COALESCE(n.status, 'none')
-      END AS mailStatus`;
-    const enquiriesWithNotifications = `FROM enquiries AS e
-      LEFT JOIN enquiry_notifications AS n ON n.enquiry_id = e.id`;
-    const allEnquiries = db.prepare(`
-      SELECT ${enquirySummary} ${enquiriesWithNotifications} ORDER BY e.received_at DESC, e.id DESC LIMIT ? OFFSET ?
-    `);
-    const enquiriesByStatus = db.prepare(`
-      SELECT ${enquirySummary} ${enquiriesWithNotifications} WHERE e.status = ?
-      ORDER BY e.received_at DESC, e.id DESC LIMIT ? OFFSET ?
-    `);
-    const countEnquiries = db.prepare('SELECT COUNT(*) AS total FROM enquiries');
-    const countByStatus = db.prepare('SELECT COUNT(*) AS total FROM enquiries WHERE status = ?');
-    const updateEnquiryStatus = db.prepare('UPDATE enquiries SET status = ? WHERE id = ?');
-    const findEnquiryId = db.prepare('SELECT 1 FROM enquiries WHERE id = ?');
-    const fetchSketch = db.prepare('SELECT sketch FROM enquiries WHERE id = ?');
-    const enqueueNotification = db.prepare('INSERT INTO enquiry_notifications (enquiry_id, next_at_ms) VALUES (?, ?)');
-    const leaseNotification = db.prepare(`
-      UPDATE enquiry_notifications
-      SET status = 'leased', attempts = attempts + 1, lease_token = ?, lease_expires_at_ms = ?
-      WHERE enquiry_id = (
-        SELECT enquiry_id FROM enquiry_notifications
-        WHERE (status = 'queued' AND next_at_ms <= ?) OR (status = 'leased' AND lease_expires_at_ms <= ?)
-        ORDER BY CASE status WHEN 'queued' THEN next_at_ms ELSE lease_expires_at_ms END, enquiry_id
-        LIMIT 1
-      )
-      RETURNING enquiry_id AS id, attempts
-    `);
-    const fetchNotificationDetails = db.prepare(`SELECT ${enquiryDetails}, e.sketch FROM enquiries AS e WHERE e.id = ?`);
-    const completeNotification = db.prepare(`
-      UPDATE enquiry_notifications
-      SET status = ?, next_at_ms = COALESCE(?, next_at_ms), lease_token = NULL, lease_expires_at_ms = NULL
-      WHERE enquiry_id = ? AND status = 'leased' AND lease_token = ?
-    `);
-    const requeueNotification = db.prepare(`
-      UPDATE enquiry_notifications
-      SET status = 'queued', attempts = 0, next_at_ms = ?
-      WHERE enquiry_id = ? AND status = 'failed'
-    `);
-
-    const fetchPasswordHash = db.prepare('SELECT hash FROM admin_password WHERE id = 1');
-    const savePasswordHash = db.prepare(`
-      INSERT INTO admin_password (id, hash) VALUES (1, ?)
-      ON CONFLICT (id) DO UPDATE SET hash = excluded.hash
-    `);
-    const insertSession = db.prepare('INSERT INTO admin_sessions (token_hash, expires_at_ms) VALUES (?, ?)');
-    const insertVerifiedSession = db.prepare(`
-      INSERT INTO admin_sessions (token_hash, expires_at_ms)
-      SELECT ?, ? FROM admin_password WHERE id = 1 AND hash = ?
-    `);
-    const verifySession = db.prepare('SELECT 1 FROM admin_sessions WHERE token_hash = ? AND expires_at_ms > ?');
-    const expireSessions = db.prepare('DELETE FROM admin_sessions WHERE expires_at_ms <= ?');
-    const deleteSession = db.prepare('DELETE FROM admin_sessions WHERE token_hash = ?');
+    await migrate(driver, seedProjects);
 
     return {
       close() {
-        db.close();
+        return driver.close();
       },
 
-      isReadable() {
+      async isReadable() {
         try {
-          checkReadable.get();
+          await driver.get('SELECT id FROM projects LIMIT 1');
           return true;
         } catch {
           return false;
         }
       },
 
-      listProjects(includeDrafts = false) {
-        const rows = includeDrafts ? allProjects.all() : publishedProjects.all();
+      async listProjects(includeDrafts = false) {
+        const rows = await driver.all(
+          includeDrafts
+            ? 'SELECT document, published FROM projects ORDER BY position'
+            : 'SELECT document FROM projects WHERE published = 1 ORDER BY position',
+        );
         return rows.map(row => readProject(row, includeDrafts));
       },
 
-      getProject(id) {
-        return readProject(findProject.get(id), true);
+      async getProject(id) {
+        return readProject(await driver.get('SELECT document, published FROM projects WHERE id = ?', [id]), true);
       },
 
-      createProject(project, published) {
-        return insertProject.run(project.id, projectDocument(project, project.id), Number(published)).changes === 1;
+      async createProject(project, published) {
+        const result = await driver.run(`
+          INSERT INTO projects (id, document, published, position)
+          VALUES (?, ?, ?, (SELECT COALESCE(MAX(position) + 1, 0) FROM projects))
+          ON CONFLICT (id) DO NOTHING
+        `, [project.id, projectDocument(project, project.id), Number(published)]);
+        return result.changes === 1;
       },
 
-      updateProject(id, project, published) {
-        return updateProject.run(projectDocument(project, id), Number(published), id).changes === 1;
+      async updateProject(id, project, published) {
+        const result = await driver.run(
+          'UPDATE projects SET document = ?, published = ? WHERE id = ?',
+          [projectDocument(project, id), Number(published), id],
+        );
+        return result.changes === 1;
       },
 
-      saveMedia(stem, width, height, full, thumbnail) {
-        insertMedia.run(stem, width, height, full, thumbnail);
+      async saveMedia(stem, width, height, full, thumbnail) {
+        await driver.run(
+          'INSERT INTO media (stem, width, height, full, thumbnail) VALUES (?, ?, ?, ?, ?)',
+          [stem, width, height, full, thumbnail],
+        );
       },
 
-      getMedia(stem, { bytes = true } = {}) {
-        const row = (bytes ? fetchMedia : fetchMediaInfo).get(stem);
+      async getMedia(stem, { bytes = true } = {}) {
+        const sql = bytes
+          ? `SELECT width, height, full, thumbnail, ${mediaVisibility} FROM media WHERE stem = ?`
+          : `SELECT width, height, ${mediaVisibility} FROM media WHERE stem = ?`;
+        const row = await driver.get(sql, [stem]);
         if (!row) return undefined;
-        const media = { width: row.width, height: row.height, published: Boolean(row.published) };
+        const media = { width: Number(row.width), height: Number(row.height), published: Boolean(row.published) };
         if (bytes) {
           media.full = bytesFrom(row.full);
           media.thumbnail = bytesFrom(row.thumbnail);
@@ -265,100 +306,170 @@ export function openStore(filename, seedProjects) {
         return media;
       },
 
-      createEnquiry({ requestId, name, contact, projectType, plotSize, city, message, sketchSizes }, sketch = null, queueMail = false) {
+      async createEnquiry({ requestId, name, contact, projectType, plotSize, city, message, sketchSizes }, sketch = null, queueMail = false) {
         const fields = [name, contact, projectType, plotSize, city, message, sketchSizes];
         const hash = createHash('sha256').update(JSON.stringify(fields));
         if (sketch !== null) hash.update('\0').update(sketch);
         const fingerprint = hash.digest('hex');
-        return transaction(db, () => {
+
+        return driver.transaction(async tx => {
           const now = new Date();
-          const row = insertEnquiry.get(randomUUID(), requestId, fingerprint, now.toISOString(), ...fields, sketch);
+          const row = await tx.get(`
+            INSERT INTO enquiries (id, request_id, fingerprint, received_at, name, contact,
+              project_type, plot_size, city, message, sketch_sizes, sketch)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT (request_id) DO NOTHING RETURNING id
+          `, [randomUUID(), requestId, fingerprint, now.toISOString(), ...fields, sketch]);
+
           if (row) {
-            if (queueMail) enqueueNotification.run(row.id, now.getTime());
+            if (queueMail) {
+              await tx.run('INSERT INTO enquiry_notifications (enquiry_id, next_at_ms) VALUES (?, ?)', [row.id, now.getTime()]);
+            }
             return { id: row.id, created: true };
           }
 
-          const previous = findEnquiry.get(requestId);
+          const previous = await tx.get('SELECT id, fingerprint FROM enquiries WHERE request_id = ?', [requestId]);
           if (previous.fingerprint !== fingerprint) return { id: previous.id, created: false, conflict: true };
           return { id: previous.id, created: false };
         }, 'IMMEDIATE');
       },
 
       listEnquiries(status, page, pageSize) {
-        return transaction(db, () => {
+        return driver.transaction(async tx => {
           const offset = (page - 1) * pageSize;
           const filtered = status && status !== 'all';
-          const rows = filtered ? enquiriesByStatus.all(status, pageSize, offset) : allEnquiries.all(pageSize, offset);
-          const { total } = filtered ? countByStatus.get(status) : countEnquiries.get();
+          const rows = filtered
+            ? await tx.all(`
+                SELECT ${enquirySummary} ${enquiriesWithNotifications} WHERE e.status = ?
+                ORDER BY e.received_at DESC, e.id DESC LIMIT ? OFFSET ?
+              `, [status, pageSize, offset])
+            : await tx.all(`
+                SELECT ${enquirySummary} ${enquiriesWithNotifications}
+                ORDER BY e.received_at DESC, e.id DESC LIMIT ? OFFSET ?
+              `, [pageSize, offset]);
+          const countRow = filtered
+            ? await tx.get('SELECT COUNT(*) AS total FROM enquiries WHERE status = ?', [status])
+            : await tx.get('SELECT COUNT(*) AS total FROM enquiries');
           const items = rows.map(row => ({ ...row, hasSketch: Boolean(row.hasSketch) }));
-          return { items, total };
+          return { items, total: Number(countRow.total) };
         });
       },
 
-      setEnquiryStatus(id, status) {
-        return updateEnquiryStatus.run(status, id).changes === 1;
+      async setEnquiryStatus(id, status) {
+        const result = await driver.run('UPDATE enquiries SET status = ? WHERE id = ?', [status, id]);
+        return result.changes === 1;
       },
 
-      hasEnquiry(id) {
-        return Boolean(findEnquiryId.get(id));
+      async hasEnquiry(id) {
+        return Boolean(await driver.get('SELECT 1 FROM enquiries WHERE id = ?', [id]));
       },
 
-      getEnquirySketch(id) {
-        return bytesFrom(fetchSketch.get(id)?.sketch);
+      async getEnquirySketch(id) {
+        const row = await driver.get('SELECT sketch FROM enquiries WHERE id = ?', [id]);
+        return bytesFrom(row?.sketch);
+      },
+
+      async getEnquiryForNotification(id) {
+        const detail = await driver.get(`SELECT ${enquiryDetails}, e.sketch FROM enquiries AS e WHERE e.id = ?`, [id]);
+        if (!detail) return undefined;
+        return { ...detail, sketch: bytesFrom(detail.sketch) };
+      },
+
+      async setNotificationResult(id, status) {
+        await driver.run(`
+          UPDATE enquiry_notifications
+          SET status = ?, attempts = attempts + 1, lease_token = NULL, lease_expires_at_ms = NULL
+          WHERE enquiry_id = ?
+        `, [status, id]);
       },
 
       claimNotification(nowMs, leaseMs) {
-        return transaction(db, () => {
+        return driver.transaction(async tx => {
           const lease = randomUUID();
-          const row = leaseNotification.get(lease, nowMs + leaseMs, nowMs, nowMs);
+          const row = await tx.get(`
+            UPDATE enquiry_notifications
+            SET status = 'leased', attempts = attempts + 1, lease_token = ?, lease_expires_at_ms = ?
+            WHERE enquiry_id = (
+              SELECT enquiry_id FROM enquiry_notifications
+              WHERE (status = 'queued' AND next_at_ms <= ?) OR (status = 'leased' AND lease_expires_at_ms <= ?)
+              ORDER BY CASE status WHEN 'queued' THEN next_at_ms ELSE lease_expires_at_ms END, enquiry_id
+              LIMIT 1
+            )
+            RETURNING enquiry_id AS id, attempts
+          `, [lease, nowMs + leaseMs, nowMs, nowMs]);
           if (!row) return undefined;
-          const detail = fetchNotificationDetails.get(row.id);
-          return { ...detail, sketch: bytesFrom(detail.sketch), lease, attempts: row.attempts };
+          const detail = await tx.get(`SELECT ${enquiryDetails}, e.sketch FROM enquiries AS e WHERE e.id = ?`, [row.id]);
+          return { ...detail, sketch: bytesFrom(detail.sketch), lease, attempts: Number(row.attempts) };
         }, 'IMMEDIATE');
       },
 
-      finishNotification(id, lease, { status, nextAt }) {
+      async finishNotification(id, lease, { status, nextAt }) {
         if (status === 'pending') {
           if (!Number.isSafeInteger(nextAt)) throw new TypeError('A pending notification requires a retry timestamp.');
-          return completeNotification.run('queued', nextAt, id, lease).changes === 1;
+          const result = await driver.run(`
+            UPDATE enquiry_notifications
+            SET status = 'queued', next_at_ms = ?, lease_token = NULL, lease_expires_at_ms = NULL
+            WHERE enquiry_id = ? AND status = 'leased' AND lease_token = ?
+          `, [nextAt, id, lease]);
+          return result.changes === 1;
         }
         if (status !== 'sent' && status !== 'failed') throw new TypeError('Unsupported notification status.');
-        return completeNotification.run(status, null, id, lease).changes === 1;
+        const result = await driver.run(`
+          UPDATE enquiry_notifications
+          SET status = ?, lease_token = NULL, lease_expires_at_ms = NULL
+          WHERE enquiry_id = ? AND status = 'leased' AND lease_token = ?
+        `, [status, id, lease]);
+        return result.changes === 1;
       },
 
-      retryNotification(id, nowMs) {
-        return requeueNotification.run(nowMs, id).changes === 1;
+      async retryNotification(id, nowMs) {
+        const result = await driver.run(`
+          UPDATE enquiry_notifications
+          SET status = 'queued', attempts = 0, next_at_ms = ?
+          WHERE enquiry_id = ? AND status = 'failed'
+        `, [nowMs, id]);
+        return result.changes === 1;
       },
 
-      getPasswordHash() {
-        return fetchPasswordHash.get()?.hash;
+      async getPasswordHash() {
+        const row = await driver.get('SELECT hash FROM admin_password WHERE id = 1');
+        return row?.hash;
       },
 
       setPasswordHash(hash) {
-        transaction(db, () => {
-          savePasswordHash.run(hash);
-          db.exec('DELETE FROM admin_sessions');
+        return driver.transaction(async tx => {
+          await tx.run(`
+            INSERT INTO admin_password (id, hash) VALUES (1, ?)
+            ON CONFLICT (id) DO UPDATE SET hash = excluded.hash
+          `, [hash]);
+          await tx.exec('DELETE FROM admin_sessions');
         }, 'IMMEDIATE');
       },
 
-      createSession(tokenHash, expiresAtMs, expectedPasswordHash) {
-        expireSessions.run(Date.now());
+      async createSession(tokenHash, expiresAtMs, expectedPasswordHash) {
+        await driver.run('DELETE FROM admin_sessions WHERE expires_at_ms <= ?', [Date.now()]);
         if (expectedPasswordHash !== undefined) {
-          return insertVerifiedSession.run(tokenHash, expiresAtMs, expectedPasswordHash).changes === 1;
+          const result = await driver.run(`
+            INSERT INTO admin_sessions (token_hash, expires_at_ms)
+            SELECT ?, ? FROM admin_password WHERE id = 1 AND hash = ?
+          `, [tokenHash, expiresAtMs, expectedPasswordHash]);
+          return result.changes === 1;
         }
-        return insertSession.run(tokenHash, expiresAtMs).changes === 1;
+        const result = await driver.run('INSERT INTO admin_sessions (token_hash, expires_at_ms) VALUES (?, ?)', [tokenHash, expiresAtMs]);
+        return result.changes === 1;
       },
 
-      hasSession(tokenHash, nowMs) {
-        return Boolean(verifySession.get(tokenHash, nowMs));
+      async hasSession(tokenHash, nowMs) {
+        return Boolean(await driver.get('SELECT 1 FROM admin_sessions WHERE token_hash = ? AND expires_at_ms > ?', [tokenHash, nowMs]));
       },
 
-      deleteSession(tokenHash) {
-        return deleteSession.run(tokenHash).changes === 1;
+      async deleteSession(tokenHash) {
+        const result = await driver.run('DELETE FROM admin_sessions WHERE token_hash = ?', [tokenHash]);
+        return result.changes === 1;
       },
     };
   } catch (error) {
-    db.close();
+    await driver.close();
     throw error;
   }
 }

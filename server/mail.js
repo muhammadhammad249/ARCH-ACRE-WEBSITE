@@ -107,54 +107,75 @@ function sendSmtp({ connection: options, auth }, envelope, message) {
   });
 }
 
+const composer = nodemailer.createTransport({
+  streamTransport: true,
+  buffer: true,
+  newline: 'windows',
+  disableFileAccess: true,
+  disableUrlAccess: true,
+});
+
+async function composeAndSend(config, enquiry) {
+  const { from, to } = config;
+  const { id, name, contact, projectType, plotSize, city, message, sketchSizes, receivedAt, sketch } = enquiry;
+  const { message: content } = await composer.sendMail({
+    from,
+    to,
+    replyTo: isEmail(contact) ? contact : undefined,
+    messageId: `<arch-acre-enquiry-${id}@${from.split('@')[1]}>`,
+    subject: 'New ARCH ACRE project enquiry',
+    text: [
+      `Enquiry: ${id}`,
+      `Received: ${receivedAt}`,
+      `Name: ${name}`,
+      `Contact: ${contact}`,
+      `Project type: ${projectType}`,
+      plotSize && `Plot size: ${plotSize}`,
+      city && `City or area: ${city}`,
+      sketchSizes && `Sketch measurements: ${sketchSizes}`,
+      message && `\nProject brief:\n${message}`,
+    ].filter(Boolean).join('\n'),
+    attachments: sketch ? [{ filename: 'plot-sketch.png', content: sketch, contentType: 'image/png' }] : [],
+  });
+  await sendSmtp(config, { from, to: [to], size: content.length }, content);
+}
+
+export async function sendEnquiryImmediately(store, config, enquiryId) {
+  if (!config) return 'none';
+  const enquiry = await store.getEnquiryForNotification(enquiryId);
+  if (!enquiry) return 'failed';
+  let status = 'failed';
+  try {
+    await composeAndSend(config, enquiry);
+    status = 'sent';
+  } catch (error) {
+    console.error(`Enquiry ${enquiryId} email delivery failed:`, error?.message || error);
+  }
+  await store.setNotificationResult(enquiryId, status);
+  return status;
+}
+
 export function startMailWorker(store, config) {
   if (!config) return async () => {};
-  const composer = nodemailer.createTransport({
-    streamTransport: true,
-    buffer: true,
-    newline: 'windows',
-    disableFileAccess: true,
-    disableUrlAccess: true,
-  });
   let active;
 
   async function deliverNotification() {
-    const enquiry = store.claimNotification(Date.now(), leaseMs);
+    const enquiry = await store.claimNotification(Date.now(), leaseMs);
     if (!enquiry) return;
 
     let outcome = { status: 'failed' };
     if (enquiry.attempts <= maxAttempts) {
-      const { from, to } = config;
-      const { id, name, contact, projectType, plotSize, city, message, sketchSizes, receivedAt, sketch } = enquiry;
       try {
-        const { message: content } = await composer.sendMail({
-          from,
-          to,
-          replyTo: isEmail(contact) ? contact : undefined,
-          messageId: `<arch-acre-enquiry-${id}@${from.split('@')[1]}>`,
-          subject: 'New ARCH ACRE project enquiry',
-          text: [
-            `Enquiry: ${id}`,
-            `Received: ${receivedAt}`,
-            `Name: ${name}`,
-            `Contact: ${contact}`,
-            `Project type: ${projectType}`,
-            plotSize && `Plot size: ${plotSize}`,
-            city && `City or area: ${city}`,
-            sketchSizes && `Sketch measurements: ${sketchSizes}`,
-            message && `\nProject brief:\n${message}`,
-          ].filter(Boolean).join('\n'),
-          attachments: sketch ? [{ filename: 'plot-sketch.png', content: sketch, contentType: 'image/png' }] : [],
-        });
-        await sendSmtp(config, { from, to: [to], size: content.length }, content);
+        await composeAndSend(config, enquiry);
         outcome = { status: 'sent' };
-      } catch {
+      } catch (error) {
+        console.error(`Enquiry ${enquiry.id} email delivery failed:`, error?.message || error);
         if (enquiry.attempts < maxAttempts) {
           outcome = { status: 'pending', nextAt: Date.now() + firstRetryMs * 2 ** (enquiry.attempts - 1) };
         }
       }
     }
-    store.finishNotification(enquiry.id, enquiry.lease, outcome);
+    await store.finishNotification(enquiry.id, enquiry.lease, outcome);
   }
 
   function poll() {

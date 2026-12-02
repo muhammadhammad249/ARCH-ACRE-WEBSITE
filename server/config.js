@@ -37,12 +37,16 @@ function protectWindowsDataDirectory() {
   if (result.status !== 0) throw new Error('Could not restrict access to the Windows database directory.');
 }
 
-export function openSiteStore() {
+export async function openSiteStore() {
+  const tursoUrl = process.env.TURSO_DATABASE_URL?.trim();
+  if (tursoUrl) {
+    return openStore({ url: tursoUrl, authToken: process.env.TURSO_AUTH_TOKEN?.trim() }, seedProjects);
+  }
   const createdDirectory = mkdirSync(dataDir, { recursive: true, mode: 0o700 });
   if (process.platform === 'win32' && (createdDirectory || dataDir === defaultDataDir)) {
     protectWindowsDataDirectory();
   }
-  const store = openStore(databaseFile, seedProjects);
+  const store = await openStore(databaseFile, seedProjects);
   if (process.platform !== 'win32') chmodSync(databaseFile, 0o600);
   return store;
 }

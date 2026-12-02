@@ -108,7 +108,7 @@ export async function validateEnquiry(body) {
   return { enquiry, sketch };
 }
 
-export function validateProject(body, categories, getImage) {
+export async function validateProject(body, categories, getImage) {
   const input = object(body);
   const id = text(input.id, 'Project slug', 120, true);
   if (!projectSlug.test(id)) throw new HttpError(400, 'Use lowercase letters, numbers and hyphens for the project slug.');
@@ -118,12 +118,12 @@ export function validateProject(body, categories, getImage) {
   if (!Array.isArray(input.img) || !input.img.length || input.img.length > 32) {
     throw new HttpError(400, 'A project needs between 1 and 32 images.');
   }
-  const img = input.img.map(image => {
+  const img = await Promise.all(input.img.map(async image => {
     const stem = Array.isArray(image) && image[0];
-    const known = typeof stem === 'string' && getImage(stem);
+    const known = typeof stem === 'string' && await getImage(stem);
     if (!known) throw new HttpError(400, 'A project image is missing. Upload or select an existing image.');
     return [stem, known[0], known[1]];
-  });
+  }));
   const project = {
     id, t, cat, img,
     loc: text(input.loc, 'Location', 160),

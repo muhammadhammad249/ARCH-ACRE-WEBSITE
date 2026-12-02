@@ -1,13 +1,18 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import express from 'express';
 import { openSiteStore, root, seedProjects } from './config.js';
-import { readMailConfig, startMailWorker } from './mail.js';
-import { verifyPassword } from './password.js';
+import { readMailConfig, sendEnquiryImmediately, startMailWorker } from './mail.js';
+import { hashPassword, verifyPassword } from './password.js';
 import {
   enquiryStatuses, HttpError, object, prepareMedia, projectSlug, uuid, validateEnquiry, validateProject,
 } from './validation.js';
 
+const envFile = join(root, '.env');
+if (existsSync(envFile)) process.loadEnvFile(envFile);
+
+const isVercel = process.env.VERCEL === '1';
 const host = process.env.ARCH_ACRE_HOST || '127.0.0.1';
 const port = Number(process.env.ARCH_ACRE_PORT || 3000);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('ARCH_ACRE_PORT must be a valid port.');
@@ -16,19 +21,29 @@ if (configuredOrigin && (!['http:', 'https:'].includes(configuredOrigin.protocol
     || configuredOrigin.href !== `${configuredOrigin.origin}/`)) {
   throw new Error('ARCH_ACRE_ORIGIN must be an HTTP or HTTPS origin without a path.');
 }
-if (process.env.NODE_ENV === 'production' && configuredOrigin?.protocol !== 'https:') {
+if (!isVercel && process.env.NODE_ENV === 'production' && configuredOrigin?.protocol !== 'https:') {
   throw new Error('Set ARCH_ACRE_ORIGIN to the public HTTPS origin for production.');
 }
 const origins = new Set(['localhost', '127.0.0.1'].map(name => new URL(`http://${name}:${port}`).origin));
 if (configuredOrigin) origins.add(configuredOrigin.origin);
+for (const vercelHost of [process.env.VERCEL_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL, process.env.VERCEL_BRANCH_URL]) {
+  if (vercelHost) origins.add(`https://${vercelHost}`);
+}
 const hosts = new Set([...origins].map(origin => new URL(origin).host));
 const wwwHost = configuredOrigin?.hostname === 'archacre.com' ? `www.${configuredOrigin.host}` : undefined;
 
 const mail = readMailConfig();
-const store = openSiteStore();
+const store = await openSiteStore();
+if (process.env.ARCH_ACRE_ADMIN_PASSWORD && !await store.getPasswordHash()) {
+  const initialPassword = process.env.ARCH_ACRE_ADMIN_PASSWORD;
+  if (initialPassword.length >= 12 && Buffer.byteLength(initialPassword) <= 256) {
+    await store.setPasswordHash(await hashPassword(initialPassword));
+  }
+}
 const app = express();
 app.disable('x-powered-by');
-if (process.env.ARCH_ACRE_TRUST_LOCAL_PROXY === '1') app.set('trust proxy', 'loopback');
+if (isVercel) app.set('trust proxy', 1);
+else if (process.env.ARCH_ACRE_TRUST_LOCAL_PROXY === '1') app.set('trust proxy', 'loopback');
 
 const categories = new Set(seedProjects.map(project => project.cat));
 const originalImages = new Map(seedProjects.flatMap(project =>
@@ -36,7 +51,12 @@ const originalImages = new Map(seedProjects.flatMap(project =>
 const uploadStem = /^upload-[\da-f]{32}$/;
 const sessionCookie = 'arch_acre_session';
 const sessionLifetime = 8 * 60 * 60 * 1000;
-const cookieOptions = { httpOnly: true, secure: configuredOrigin?.protocol === 'https:', sameSite: 'strict', path: '/' };
+const cookieOptions = {
+  httpOnly: true,
+  secure: isVercel || configuredOrigin?.protocol === 'https:',
+  sameSite: 'strict',
+  path: '/',
+};
 
 function requestSession(req) {
   const cookie = req.get('cookie')?.split(';').map(value => value.trim())
@@ -46,13 +66,13 @@ function requestSession(req) {
   return createHash('sha256').update(token).digest('hex');
 }
 
-function isAdmin(req) {
+async function isAdmin(req) {
   const session = requestSession(req);
-  return Boolean(session && store.hasSession(session, Date.now()));
+  return Boolean(session && await store.hasSession(session, Date.now()));
 }
 
-function adminOnly(req, res, next) {
-  if (!isAdmin(req)) throw new HttpError(401, 'Sign in to continue.');
+async function adminOnly(req, res, next) {
+  if (!await isAdmin(req)) throw new HttpError(401, 'Sign in to continue.');
   next();
 }
 
@@ -87,10 +107,10 @@ function jsonBody(limit) {
   };
 }
 
-function imageDimensions(stem) {
+async function imageDimensions(stem) {
   if (originalImages.has(stem)) return originalImages.get(stem);
   if (!uploadStem.test(stem)) return undefined;
-  const image = store.getMedia(stem, { bytes: false });
+  const image = await store.getMedia(stem, { bytes: false });
   return image && [image.width, image.height];
 }
 
@@ -121,15 +141,15 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
-app.get('/api/health', (_req, res) => {
+app.get('/api/health', async (_req, res) => {
   res.set('Cache-Control', 'no-store');
-  if (!store.isReadable()) return res.status(503).json({ status: 'unavailable' });
+  if (!await store.isReadable()) return res.status(503).json({ status: 'unavailable' });
   res.json({ status: 'ok' });
 });
 app.get('/api/categories', (_req, res) => res.json({ categories: [...categories] }));
-app.get('/api/projects', (_req, res) => res.set('Cache-Control', 'no-cache').json(store.listProjects()));
-app.get('/portfolio.js', (_req, res) => {
-  const projects = JSON.stringify(store.listProjects()).replace(/</g, '\\u003c')
+app.get('/api/projects', async (_req, res) => res.set('Cache-Control', 'no-cache').json(await store.listProjects()));
+app.get('/portfolio.js', async (_req, res) => {
+  const projects = JSON.stringify(await store.listProjects()).replace(/</g, '\\u003c')
     .replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   res.set('Cache-Control', 'no-cache').type('text/javascript').send(`window.ARCH_ACRE_PROJECTS = ${projects};\n`);
 });
@@ -139,8 +159,9 @@ app.post('/api/enquiries', enquiryLimit, jsonBody('3mb'), async (req, res) => {
   res.set('Cache-Control', 'no-store');
   if (object(req.body).honeypot) return res.status(201).json({ id: randomUUID() });
   const { enquiry, sketch } = await validateEnquiry(req.body);
-  const result = store.createEnquiry(enquiry, sketch, Boolean(mail));
+  const result = await store.createEnquiry(enquiry, sketch, Boolean(mail));
   if (result.conflict) throw new HttpError(409, 'This request ID already belongs to another enquiry. Reload the form and try again.');
+  if (isVercel && mail && result.created) await sendEnquiryImmediately(store, mail, result.id);
   res.status(result.created ? 201 : 200).json({ id: result.id });
 });
 
@@ -150,82 +171,86 @@ admin.use((_req, res, next) => {
   res.set('Cache-Control', 'no-store');
   next();
 });
-admin.get('/session', (req, res) => {
-  res.json({ authenticated: isAdmin(req), configured: Boolean(store.getPasswordHash()) });
+admin.get('/session', async (req, res) => {
+  res.json({ authenticated: await isAdmin(req), configured: Boolean(await store.getPasswordHash()) });
 });
 
 const loginLimit = rateLimit(8, 15 * 60 * 1000, 'Too many sign-in attempts. Please try again in a few minutes.');
 admin.post('/login', loginLimit, jsonBody('2kb'), async (req, res) => {
-  const stored = store.getPasswordHash();
+  const stored = await store.getPasswordHash();
   if (!stored) throw new HttpError(503, 'Set an admin password before signing in.');
   if (!await verifyPassword(object(req.body).password, stored)) throw new HttpError(401, 'The password is incorrect.');
   const token = randomBytes(32).toString('base64url');
   const hashed = createHash('sha256').update(token).digest('hex');
-  if (!store.createSession(hashed, Date.now() + sessionLifetime, stored)) {
+  if (!await store.createSession(hashed, Date.now() + sessionLifetime, stored)) {
     throw new HttpError(401, 'The password changed. Sign in again.');
   }
   const prior = requestSession(req);
-  if (prior) store.deleteSession(prior);
+  if (prior) await store.deleteSession(prior);
   res.cookie(sessionCookie, token, { ...cookieOptions, maxAge: sessionLifetime }).json({ authenticated: true });
 });
-admin.post('/logout', jsonBody('2kb'), (req, res) => {
+admin.post('/logout', jsonBody('2kb'), async (req, res) => {
   const session = requestSession(req);
-  if (session) store.deleteSession(session);
+  if (session) await store.deleteSession(session);
   res.clearCookie(sessionCookie, cookieOptions).json({ authenticated: false });
 });
 
 admin.use(adminOnly);
-admin.get('/enquiries', (req, res) => {
+admin.get('/enquiries', async (req, res) => {
   const status = req.query.status ?? 'all';
   const page = req.query.page ?? '1';
   if (status !== 'all' && !enquiryStatuses.has(status)) throw new HttpError(400, 'Choose a valid enquiry status.');
   if (typeof page !== 'string' || !/^[1-9][0-9]{0,5}$/.test(page)) throw new HttpError(400, 'Choose a valid page.');
   const pageSize = 25;
-  res.json({ ...store.listEnquiries(status, Number(page), pageSize), page: Number(page), pageSize });
+  res.json({ ...await store.listEnquiries(status, Number(page), pageSize), page: Number(page), pageSize });
 });
-admin.patch('/enquiries/:id', jsonBody('2kb'), (req, res) => {
+admin.patch('/enquiries/:id', jsonBody('2kb'), async (req, res) => {
   const { status } = object(req.body);
   if (!enquiryStatuses.has(status)) throw new HttpError(400, 'Choose a valid enquiry status.');
-  if (!uuid.test(req.params.id) || !store.setEnquiryStatus(req.params.id, status)) {
+  if (!uuid.test(req.params.id) || !await store.setEnquiryStatus(req.params.id, status)) {
     throw new HttpError(404, 'Enquiry not found.');
   }
   res.json({ status });
 });
-admin.get('/enquiries/:id/sketch', (req, res) => {
+admin.get('/enquiries/:id/sketch', async (req, res) => {
   const id = req.params.id;
-  const sketch = uuid.test(id) && store.getEnquirySketch(id);
+  const sketch = uuid.test(id) && await store.getEnquirySketch(id);
   if (!sketch) throw new HttpError(404, 'Sketch not found.');
   res.attachment(`arch-acre-sketch-${id}.png`).send(sketch);
 });
-admin.post('/enquiries/:id/retry-notification', jsonBody('2kb'), (req, res) => {
+admin.post('/enquiries/:id/retry-notification', jsonBody('2kb'), async (req, res) => {
   object(req.body);
   const id = req.params.id;
-  if (!uuid.test(id) || !store.hasEnquiry(id)) throw new HttpError(404, 'Enquiry not found.');
+  if (!uuid.test(id) || !await store.hasEnquiry(id)) throw new HttpError(404, 'Enquiry not found.');
   if (!mail) throw new HttpError(503, 'Email notifications are not configured.');
-  if (!store.retryNotification(id, Date.now())) {
+  if (!await store.retryNotification(id, Date.now())) {
     throw new HttpError(409, 'Only failed email notifications can be retried.');
+  }
+  if (isVercel) {
+    const mailStatus = await sendEnquiryImmediately(store, mail, id);
+    return res.json({ mailStatus });
   }
   res.json({ mailStatus: 'pending' });
 });
 
-admin.get('/projects', (_req, res) => res.json(store.listProjects(true)));
-admin.post('/projects', jsonBody('128kb'), (req, res) => {
-  const { project, published } = validateProject(req.body, categories, imageDimensions);
-  if (!store.createProject(project, published)) throw new HttpError(409, 'A project already uses that slug.');
+admin.get('/projects', async (_req, res) => res.json(await store.listProjects(true)));
+admin.post('/projects', jsonBody('128kb'), async (req, res) => {
+  const { project, published } = await validateProject(req.body, categories, imageDimensions);
+  if (!await store.createProject(project, published)) throw new HttpError(409, 'A project already uses that slug.');
   res.status(201).json({ ...project, published });
 });
-admin.put('/projects/:id', jsonBody('128kb'), (req, res) => {
+admin.put('/projects/:id', jsonBody('128kb'), async (req, res) => {
   const id = req.params.id;
   if (!projectSlug.test(id)) throw new HttpError(404, 'Project not found.');
-  const { project, published } = validateProject({ ...object(req.body), id }, categories, imageDimensions);
-  if (!store.updateProject(id, project, published)) throw new HttpError(404, 'Project not found.');
+  const { project, published } = await validateProject({ ...object(req.body), id }, categories, imageDimensions);
+  if (!await store.updateProject(id, project, published)) throw new HttpError(404, 'Project not found.');
   res.json({ ...project, published });
 });
 const mediaLimit = rateLimit(32, 5 * 60 * 1000, 'Too many image uploads. Please try again in a few minutes.');
 admin.post('/media', mediaLimit, jsonBody('12mb'), async (req, res) => {
   const { width, height, full, thumbnail } = await prepareMedia(req.body);
   const stem = `upload-${randomUUID().replace(/-/g, '')}`;
-  store.saveMedia(stem, width, height, full, thumbnail);
+  await store.saveMedia(stem, width, height, full, thumbnail);
   res.status(201).json({ image: [stem, width, height] });
 });
 
@@ -237,12 +262,12 @@ for (const file of publicFiles) {
   app.get(`/${file}`, (_req, res) => res.sendFile(join(root, file), fileOptions));
 }
 
-app.get(['/img/:filename', '/img/s/:filename'], (req, res, next) => {
+app.get(['/img/:filename', '/img/s/:filename'], async (req, res, next) => {
   const filename = req.params.filename;
   const stem = filename.endsWith('.webp') && filename.slice(0, -5);
   if (!stem || !uploadStem.test(stem)) return next();
-  const media = store.getMedia(stem);
-  if (!media?.published && (!media || !isAdmin(req))) {
+  const media = await store.getMedia(stem);
+  if (!media?.published && (!media || !await isAdmin(req))) {
     return res.set('Cache-Control', 'no-store').sendStatus(404);
   }
   const cache = media.published ? 'public, no-cache' : 'private, no-store';
@@ -285,22 +310,26 @@ app.use((error, req, res, next) => {
   res.status(status).type('text/plain').send(message);
 });
 
-let stopMail = async () => {};
-const server = app.listen(port, host, () => {
-  stopMail = startMailWorker(store, mail);
-  console.log(`ARCH ACRE at http://${host}:${port}/`);
-  console.log(`Admin panel at http://${host}:${port}/admin/`);
-});
-server.on('error', error => {
-  console.error(`Could not start ARCH ACRE: ${error.message}`);
-  store.close();
-  process.exitCode = 1;
-});
-let closing = false;
-async function shutdown() {
-  if (closing) return;
-  closing = true;
-  await Promise.all([new Promise(resolve => server.close(resolve)), stopMail()]);
-  store.close();
+if (!isVercel) {
+  let stopMail = async () => {};
+  const server = app.listen(port, host, () => {
+    stopMail = startMailWorker(store, mail);
+    console.log(`ARCH ACRE at http://${host}:${port}/`);
+    console.log(`Admin panel at http://${host}:${port}/admin/`);
+  });
+  server.on('error', async error => {
+    console.error(`Could not start ARCH ACRE: ${error.message}`);
+    await store.close();
+    process.exitCode = 1;
+  });
+  let closing = false;
+  async function shutdown() {
+    if (closing) return;
+    closing = true;
+    await Promise.all([new Promise(resolve => server.close(resolve)), stopMail()]);
+    await store.close();
+  }
+  for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, shutdown);
 }
-for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, shutdown);
+
+export default app;

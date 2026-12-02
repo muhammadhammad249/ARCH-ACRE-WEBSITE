@@ -9,11 +9,11 @@ if (password.length < 12 || Buffer.byteLength(password) > 256) {
   process.exitCode = 1;
 } else {
   const hash = await hashPassword(password);
-  const store = openSiteStore();
+  const store = await openSiteStore();
   try {
-    store.setPasswordHash(hash);
+    await store.setPasswordHash(hash);
   } finally {
-    store.close();
+    await store.close();
   }
   console.log('Admin password updated. Existing admin sessions have been signed out.');
   if (supplied === undefined) console.log(`Password: ${password}`);

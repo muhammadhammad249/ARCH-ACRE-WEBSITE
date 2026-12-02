@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "version": 2,
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index.js" },
+    { "source": "/portfolio.js", "destination": "/api/index.js" },
+    { "source": "/admin", "destination": "/api/index.js" },
+    { "source": "/admin/", "destination": "/api/index.js" },
+    { "source": "/admin/index.html", "destination": "/api/index.js" },
+    { "source": "/img/upload-:path*", "destination": "/api/index.js" },
+    { "source": "/img/s/upload-:path*", "destination": "/api/index.js" }
+  ]
+}

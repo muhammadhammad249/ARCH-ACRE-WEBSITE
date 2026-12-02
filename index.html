@@ -940,7 +940,7 @@ $('#slides').innerHTML=H.map((p,i)=>`<div class="slide${i?'':' on'}"><img src="$
 $('#slides').dataset.par='.22';
 {const h=$('.hcopy h1');h.innerHTML=h.textContent.trim().split(/\s+/).map((w,i)=>`<span class="w"><span style="--k:${i}">${esc(w)}</span></span>`).join(' ')}
 let hi=0,ht;const sl=$$('.slide');
-const show=i=>{if(!H.length)return;hi=(i+H.length)%H.length;sl.forEach((s,k)=>s.classList.toggle('on',k===hi));const c=$('#capt');c.classList.remove('sw');void c.offsetWidth;c.classList.add('sw');c.textContent=`${H[hi].t}, ${label(H[hi])}`};
+const show=i=>{if(!H.length)return;hi=(i+H.length)%H.length;sl.forEach((s,k)=>s.classList.toggle('on',k===hi));const c=$('#capt');c.classList.remove('sw');void c.offsetWidth;c.classList.add('sw');c.textContent=H[hi].id==='hafizabad-urban-beautification'?'PepsiCo Head Office, Lahore':`${H[hi].t}, ${label(H[hi])}`};
 const auto=()=>{clearInterval(ht);if(!RM&&H.length>1)ht=setInterval(()=>show(hi+1),6500)};
 if(H.length)show(0);else $('#capt').textContent=portfolioEmpty;
 $('#prev').hidden=$('#next').hidden=H.length<2;

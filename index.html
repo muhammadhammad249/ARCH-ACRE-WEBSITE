@@ -929,7 +929,7 @@ const SV=[['Architecture','M6 50h44M12 50V22l16-12 16 12v28M22 50V34h12v16','Hou
 ['Urban design','M4 44h48M8 44V26h10v18M22 44V18h12v26M38 44V30h10v14M4 52h48','Bazaar revitalisation, streetscapes, gateways and roundabouts for towns and public agencies.',['Paving and shopfront schemes','Gateways and street furniture','Tender drawings and BOQs']],
 ['Landscape','M28 34v16M18 50h20M8 50c6-10 12-10 20-10s14 0 20 10M16 22a12 12 0 1 0 24 0a12 12 0 1 0-24 0','Public parks, play areas, walking tracks and courtyards planned for heat, shade and easy upkeep.',['Park masterplans','Play and seating areas','Planting and lighting']],
 ['Visualisation','M6 14h44v28H6zM6 42l14-14 10 10 8-8 12 12M35 22a3 3 0 1 0 6 0a3 3 0 1 0-6 0','Photorealistic renders and walkthrough animations made in-house, so clients see the space before it is built.',['Exterior and interior renders','Walkthrough animations','Before and after studies']],
-['Documentation','M10 6h28l8 8v36H10zM38 6v8h8M16 22h24M16 30h24M16 38h14','Plans, elevations, sections, details, BOQs and cost estimates in feet and inches, ready for approval and site.',['Working drawing sets','Construction details','BOQs and cost estimates']]];
+['Project Management','M10 6h28l8 8v36H10zM38 6v8h8M16 22h24M16 30h24M16 38h14','Plans, elevations, sections, details, BOQs and cost estimates in feet and inches, ready for approval and site.',['Working drawing sets','Construction details','BOQs and cost estimates']]];
 const svcHTML=full=>SV.map(s=>`<article><svg viewBox="0 0 56 56" aria-hidden="true"><path pathLength="1" d="${s[1]}"/></svg><h3>${s[0]}</h3><p>${s[2]}</p>${full?`<ul>${s[3].map(x=>`<li>${x}</li>`).join('')}</ul>`:''}</article>`).join('');
 $('#svch').innerHTML=svcHTML(0);$('#svcf').innerHTML=svcHTML(1);
 

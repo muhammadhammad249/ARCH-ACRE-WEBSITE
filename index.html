@@ -879,7 +879,7 @@ background-position:10px 10px,10px 10px,calc(100% - 10px) 10px,calc(100% - 10px)
 <span class="sk-lbl">Draw here</span><i class="xh"></i><i class="yh"></i><span class="rd" id="skrd"></span></div>
 <p class="sk-n">Drag to draw. Snaps to 1 ft, one small square is 5 ft. Sizes go in your message, and your drawing is attached when you submit the enquiry here.</p>
 </fieldset>
-<input type="text" name="_gotcha" id="fgot" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
+<input type="hidden" name="_gotcha" id="fgot">
 <div class="cx-send">
 <button class="cx-btn wa" type="button" data-via="wa"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.6c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.6.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5 1.9.8 2.6.9 3.6.7.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.2-.6-.4z"/></svg><span>Send on WhatsApp</span></button>
 <button class="cx-btn em" type="submit" data-via="website"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Submit enquiry</span></button>
@@ -1124,6 +1124,14 @@ $$('#f .cx-btn').forEach(b=>b.addEventListener('pointermove',e=>{const r=b.getBo
 // The website saves the brief and optional sketch. WhatsApp opens a separate message.
 const note=(t,k)=>{const n=$('#fnote');n.textContent=t;n.className='note on'+(k?' '+k:'')};
 let pendingEnquiry;
+function enquiryRequestId(){
+  if(typeof crypto.randomUUID==='function')return crypto.randomUUID();
+  const bytes=crypto.getRandomValues(new Uint8Array(16));
+  bytes[6]=(bytes[6]&0x0f)|0x40;
+  bytes[8]=(bytes[8]&0x3f)|0x80;
+  const hex=Array.from(bytes,byte=>byte.toString(16).padStart(2,'0')).join('');
+  return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
+}
 const readSketchBase64=blob=>new Promise((resolve,reject)=>{
   const reader=new FileReader();
   reader.onload=()=>resolve(reader.result.split(',',2)[1]);
@@ -1152,6 +1160,7 @@ async function submitEnquiry(via){
   button.disabled=true;caption.textContent='Submitting…';note('Submitting your enquiry…');
   const fields={name,contact,projectType,plotSize,city,message,sketchSizes,honeypot};
   const key=JSON.stringify([fields,$('#sku').innerHTML]);
+  let timer;
   try{
     if(pendingEnquiry?.key!==key){
       let sketchBase64='',sketchNote='';
@@ -1162,21 +1171,24 @@ async function submitEnquiry(via){
           ?' The sketch image exceeded 2 MiB. Its dimensions were included.'
           :' The sketch image could not be attached. Its dimensions were included.';
       }
-      pendingEnquiry={key,payload:{requestId:crypto.randomUUID(),...fields,sketchBase64},sketchNote};
+      pendingEnquiry={key,payload:{requestId:enquiryRequestId(),...fields,sketchBase64},sketchNote};
     }
+    const controller=new AbortController();
+    timer=setTimeout(()=>controller.abort(),20000);
     const response=await fetch('/api/enquiries',{
-      method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(pendingEnquiry.payload),
+      method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(pendingEnquiry.payload),signal:controller.signal,
     });
-    const receipt=await response.json().catch(()=>null);
-    if(!response.ok||receipt?.id==null){
+    const receipt=await response.json().catch(error=>{if(controller.signal.aborted)throw error;return null});
+    if(!response.ok||typeof receipt?.id!=='string'){
       note(typeof receipt?.error==='string'?receipt.error:'The enquiry could not be saved. Please try again or use WhatsApp.','bad');return;
     }
     const {payload,sketchNote}=pendingEnquiry;
     pendingEnquiry=null;
     note(`Thank you. Your enquiry${payload.sketchBase64?' and sketch':''} has been received by ARCH ACRE.${sketchNote}`,'ok');
-  }catch{
-    note('The enquiry could not be saved. Please try again or use WhatsApp.','bad');
+  }catch(error){
+    note(error?.name==='AbortError'?'The request took too long. Your details are still here. Please try again.':'The enquiry could not be saved. Please try again or use WhatsApp.','bad');
   }finally{
+    clearTimeout(timer);
     button.disabled=false;caption.textContent=label;
   }
 }

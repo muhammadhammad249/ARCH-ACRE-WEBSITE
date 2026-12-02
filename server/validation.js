@@ -77,8 +77,7 @@ export async function validateEnquiry(body) {
   if (!uuid.test(requestId)) throw new HttpError(400, 'The request ID is invalid. Reload the form and try again.');
   const name = text(input.name, 'Name', 120, true);
   const contact = text(input.contact, 'Phone or email', 160, true);
-  const digits = contact.replace(/\D/g, '').length;
-  const phone = /^\+?[\d\s().-]+$/.test(contact) && digits >= 7 && digits <= 17;
+  const phone = /^\+?\d{7,17}$/.test(contact.replace(/[\s().-]/g, ''));
   const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact);
   if (!phone && !email) throw new HttpError(400, 'Enter a valid phone number or email.');
   const projectType = text(input.projectType, 'Project type', 60, true);

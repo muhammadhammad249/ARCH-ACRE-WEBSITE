@@ -1,7 +1,6 @@
 const startupComponents = new Map([
   ['ARCH_ACRE_DATABASE_NOT_CONFIGURED', 'database_configuration'],
   ['ARCH_ACRE_DATABASE_UNAVAILABLE', 'database'],
-  ['ARCH_ACRE_MAIL_CONFIGURATION', 'email_configuration'],
   ['ERR_MODULE_NOT_FOUND', 'runtime_dependency'],
   ['MODULE_NOT_FOUND', 'runtime_dependency'],
   ['ERR_DLOPEN_FAILED', 'runtime_dependency'],

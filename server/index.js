@@ -34,13 +34,14 @@ const hosts = new Set([...origins].map(origin => new URL(origin).host));
 const wwwHost = configuredOrigin?.hostname === 'archacre.com' ? `www.${configuredOrigin.host}` : undefined;
 
 let mail;
+let mailConfigInvalid = false;
 try {
   mail = readMailConfig();
-} catch (cause) {
-  throw Object.assign(new Error('Could not configure email notifications.', { cause }), {
-    code: 'ARCH_ACRE_MAIL_CONFIGURATION',
-  });
+} catch (error) {
+  mailConfigInvalid = true;
+  console.error('Could not configure email notifications.', error);
 }
+const notificationStatus = mail ? 'queued' : mailConfigInvalid ? 'failed' : undefined;
 const store = await openSiteStore().catch(cause => {
   throw Object.assign(new Error('Could not open the site database.', { cause }), {
     code: 'ARCH_ACRE_DATABASE_UNAVAILABLE',
@@ -156,6 +157,7 @@ app.use('/api', (req, res, next) => {
 app.get('/api/health', async (_req, res) => {
   res.set('Cache-Control', 'no-store');
   if (!await store.isReadable()) return res.status(503).json({ status: 'unavailable' });
+  if (mailConfigInvalid) return res.status(503).json({ status: 'degraded', component: 'email_configuration' });
   res.json({ status: 'ok' });
 });
 app.get('/api/categories', (_req, res) => res.json({ categories: [...categories] }));
@@ -171,7 +173,7 @@ app.post('/api/enquiries', enquiryLimit, jsonBody('3mb'), async (req, res) => {
   res.set('Cache-Control', 'no-store');
   if (object(req.body).honeypot) return res.status(201).json({ id: randomUUID() });
   const { enquiry, sketch } = await validateEnquiry(req.body);
-  const result = await store.createEnquiry(enquiry, sketch, Boolean(mail));
+  const result = await store.createEnquiry(enquiry, sketch, notificationStatus);
   if (result.conflict) throw new HttpError(409, 'This request ID already belongs to another enquiry. Reload the form and try again.');
   if (isVercel && mail) {
     waitUntil(deliverNotification(store, mail, result.id).catch(error => {

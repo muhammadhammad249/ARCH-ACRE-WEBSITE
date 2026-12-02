@@ -23,7 +23,7 @@ Set an admin password once when preparing a new database. The command prints a g
 
 ## Email notifications
 
-To send the studio a copy of each new enquiry, configure `ARCH_ACRE_SMTP_URL`, `ARCH_ACRE_MAIL_FROM` and `ARCH_ACRE_MAIL_TO` together before starting the server. The SMTP URL can use `smtps://user:password@smtp.example.com:465` or `smtp://user:password@smtp.example.com:587` with STARTTLS. URL-encode special characters in the credentials. Enquiries are saved before email delivery, and the admin inbox shows notification status. The standalone Node server retries failed deliveries from a persistent queue. On Vercel, delivery runs in the background of the submission invocation. After correcting a delivery problem, open the affected enquiry and select **Retry email**. With SMTP unset, the inbox receives enquiries directly.
+To send the studio a copy of each new enquiry, configure `ARCH_ACRE_SMTP_URL`, `ARCH_ACRE_MAIL_FROM` and `ARCH_ACRE_MAIL_TO` together before starting the server. The SMTP URL can use `smtps://user:password@smtp.example.com:465` or `smtp://user:password@smtp.example.com:587` with STARTTLS. URL-encode special characters in the credentials. Enquiries are saved before email delivery, and the admin inbox shows notification status. The standalone Node server retries failed deliveries from a persistent queue. On Vercel, delivery runs in the background of the submission invocation. If SMTP settings are invalid, enquiries still reach the inbox and their notifications are marked failed. After correcting a delivery problem, open the affected enquiry and select **Retry email**. With SMTP unset, the inbox receives enquiries directly.
 
 ## Data and hosting
 

@@ -306,7 +306,7 @@ export async function openStore(target, seedProjects) {
         return media;
       },
 
-      async createEnquiry({ requestId, name, contact, projectType, plotSize, city, message, sketchSizes }, sketch = null, queueMail = false) {
+      async createEnquiry({ requestId, name, contact, projectType, plotSize, city, message, sketchSizes }, sketch = null, notificationStatus) {
         const fields = [name, contact, projectType, plotSize, city, message, sketchSizes];
         const hash = createHash('sha256').update(JSON.stringify(fields));
         if (sketch !== null) hash.update('\0').update(sketch);
@@ -322,8 +322,9 @@ export async function openStore(target, seedProjects) {
           `, [randomUUID(), requestId, fingerprint, now.toISOString(), ...fields, sketch]);
 
           if (row) {
-            if (queueMail) {
-              await tx.run('INSERT INTO enquiry_notifications (enquiry_id, next_at_ms) VALUES (?, ?)', [row.id, now.getTime()]);
+            if (notificationStatus) {
+              await tx.run('INSERT INTO enquiry_notifications (enquiry_id, status, next_at_ms) VALUES (?, ?, ?)',
+                [row.id, notificationStatus, now.getTime()]);
             }
             return { id: row.id, created: true };
           }

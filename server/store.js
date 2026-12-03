@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { createClient } from '@libsql/client/web';
 
-const SCHEMA_VERSION = 6;
+const SCHEMA_VERSION = 7;
 const siteMigrations = [
   {
     id: 'unpublish-adeel-residence',
@@ -23,6 +23,11 @@ const siteMigrations = [
     id: 'rename-khosa-house-interior',
     sql: "UPDATE projects SET document = json_set(document, '$.t', ?) WHERE id = ? AND json_extract(document, '$.t') = ?",
     args: ['Khosa House Interior', 'khosa-house-bathroom-interiors', 'Khosa House Bathroom Interiors'],
+  },
+  {
+    id: 'correct-kot-addu-spelling',
+    sql: 'UPDATE projects SET document = replace(document, ?, ?) WHERE id = ? AND instr(document, ?) > 0',
+    args: ['Kot Adu', 'Kot Addu', 'kot-adu-park', 'Kot Adu'],
   },
 ];
 

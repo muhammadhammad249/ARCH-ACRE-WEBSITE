@@ -1,6 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <title>ARCH ACRE</title>
   <rect width="64" height="64" rx="13" fill="#5B1A2C"/>
-  <rect x="4" y="4" width="56" height="56" rx="10" fill="none" stroke="#DCAC84" stroke-width="1.6" stroke-opacity="0.55"/>
-  <text x="32" y="43" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="31" font-weight="700" letter-spacing="1.5" fill="#F2DEC3">AA</text>
+  <g fill="#FFFFFF" transform="translate(15.45 4.05) scale(.1)">
+    <path fill-rule="evenodd" transform="translate(0 0)" d="M15 0H32L47 268H29.7L27.7 229H19.3L17.3 268H0Z M23.5 148L26.9 212H20.1Z"/>
+    <path fill-rule="evenodd" transform="translate(98 0)" d="M0 0H32A15 15 0 0 1 47 15V213Q47 229 31 229L47 268H29.5L17 239.3V268H0Z M17 16H30V213H17Z"/>
+    <path fill-rule="evenodd" transform="translate(197 0)" d="M47 28H30V16H17V252H30V240H47V253A15 15 0 0 1 32 268H15A15 15 0 0 1 0 253V15A15 15 0 0 1 15 0H32A15 15 0 0 1 47 15Z"/>
+    <path fill-rule="evenodd" transform="translate(284 0)" d="M0 0H17V37H30V0H47V268H30V54H17V268H0Z"/>
+    <path fill-rule="evenodd" transform="translate(0 291)" d="M15 0H32L47 268H29.7L27.7 229H19.3L17.3 268H0Z M23.5 148L26.9 212H20.1Z"/>
+    <path fill-rule="evenodd" transform="translate(98 291)" d="M47 28H30V16H17V252H30V240H47V253A15 15 0 0 1 32 268H15A15 15 0 0 1 0 253V15A15 15 0 0 1 15 0H32A15 15 0 0 1 47 15Z"/>
+    <path fill-rule="evenodd" transform="translate(185 291)" d="M0 0H32A15 15 0 0 1 47 15V213Q47 229 31 229L47 268H29.5L17 239.3V268H0Z M17 16H30V213H17Z"/>
+    <path fill-rule="evenodd" transform="translate(284 291)" d="M0 0H47V16H17V38H37V54H17V252H47V268H0Z"/>
+  </g>
 </svg>

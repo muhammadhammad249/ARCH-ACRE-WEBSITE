@@ -2,8 +2,19 @@ import { createHash, randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { createClient } from '@libsql/client/web';
 
-const SCHEMA_VERSION = 3;
-const unpublishAdeelResidence = 'unpublish-adeel-residence';
+const SCHEMA_VERSION = 4;
+const siteMigrations = [
+  {
+    id: 'unpublish-adeel-residence',
+    sql: 'UPDATE projects SET published = 0 WHERE id = ? AND published = 1',
+    args: ['adeel-residence'],
+  },
+  {
+    id: 'correct-agahe-spelling',
+    sql: 'UPDATE projects SET document = replace(document, ?, ?) WHERE id = ?',
+    args: ['Aagahe', 'Agahe', 'girl-friendly-toilet-block-with-aagahe'],
+  },
+];
 
 function enableWal(db) {
   // SQLite can return BUSY immediately when two processes switch a new database to WAL.
@@ -130,9 +141,10 @@ async function migrate(driver, seedProjects) {
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('projects', 'enquiry_notifications', 'site_migrations')",
     );
     const existing = new Set(tables.map(row => row.name));
-    const publicationUpdated = existing.has('site_migrations')
-      && await tx.get('SELECT 1 FROM site_migrations WHERE id = ?', [unpublishAdeelResidence]);
-    if (existing.has('projects') && existing.has('enquiry_notifications') && publicationUpdated) return;
+    const applied = existing.has('site_migrations') ? await tx.all('SELECT id FROM site_migrations') : [];
+    const appliedIds = new Set(applied.map(row => row.id));
+    const pending = siteMigrations.filter(migration => !appliedIds.has(migration.id));
+    if (existing.has('projects') && existing.has('enquiry_notifications') && !pending.length) return;
 
     if (!existing.has('projects')) {
       await tx.exec(`
@@ -208,10 +220,12 @@ async function migrate(driver, seedProjects) {
       `);
     }
 
-    if (!publicationUpdated) {
+    if (pending.length) {
       await tx.exec('CREATE TABLE IF NOT EXISTS site_migrations (id TEXT PRIMARY KEY) STRICT;');
-      await tx.run('UPDATE projects SET published = 0 WHERE id = ? AND published = 1', ['adeel-residence']);
-      await tx.run('INSERT INTO site_migrations (id) VALUES (?)', [unpublishAdeelResidence]);
+      for (const migration of pending) {
+        await tx.run(migration.sql, migration.args);
+        await tx.run('INSERT INTO site_migrations (id) VALUES (?)', [migration.id]);
+      }
     }
 
     if (driver.isLocal) await tx.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);

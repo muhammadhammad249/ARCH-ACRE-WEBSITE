@@ -950,13 +950,31 @@ const lay=n=>{const o=[];let r=n;while(r>=9){o.push(...SZ);r-=9}if(r)o.push(...T
 const cards=L=>{const z=lay(L.length);return L.map((p,i)=>card(p,z[i],i%3)).join('')};
 
 // services
+const interiorDesignIcon={svg:`<svg viewBox="0 0 128 128" aria-hidden="true">
+  <g fill="none" stroke="#D45E8C" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path pathLength="1" d="M64 15v15"/>
+    <path pathLength="1" d="M53 43h22l-5-13H58l-5 13Z"/>
+    <path pathLength="1" d="M58 43c1.5 4 3.5 6 6 6s4.5-2 6-6"/>
+    <path pathLength="1" d="M31 66c0-7 5-12 12-12h42c7 0 12 5 12 12v25H31V66Z"/>
+    <path pathLength="1" d="M23 72c0-4 3-7 7-7s7 3 7 7v19"/>
+    <path pathLength="1" d="M91 72c0-4 3-7 7-7s7 3 7 7v19"/>
+    <path pathLength="1" d="M23 91h82v10H23V91Z"/>
+    <path pathLength="1" d="M33 101v10"/>
+    <path pathLength="1" d="M95 101v10"/>
+    <path pathLength="1" d="M64 54v37"/>
+    <path pathLength="1" d="M38 78h52"/>
+  </g>
+</svg>`};
 const SV=[['Architecture','M6 50h44M12 50V22l16-12 16 12v28M22 50V34h12v16','Houses from 5 marla to 4 kanal, villas, plazas and apartment buildings, from concept to working drawings.',['Site planning and zoning','Elevations and facades','Approval drawings']],
-['Interior design','M8 48h40M12 48V30h32v18M16 30v-6h24v6M28 8v10M22 18h12','Living spaces, kitchens, bathrooms, offices and restaurants, detailed down to joinery, lighting and finishes.',['Space planning','Ceilings, lighting and joinery','Material and furniture schedules']],
+['Interior design',interiorDesignIcon,'Living spaces, kitchens, bathrooms, offices and restaurants, detailed down to joinery, lighting and finishes.',['Space planning','Ceilings, lighting and joinery','Material and furniture schedules']],
 ['Urban design','M4 44h48M8 44V26h10v18M22 44V18h12v26M38 44V30h10v14M4 52h48','Bazaar revitalisation, streetscapes, gateways and roundabouts for towns and public agencies.',['Paving and shopfront schemes','Gateways and street furniture','Tender drawings and BOQs']],
 ['Landscape','M28 34v16M18 50h20M8 50c6-10 12-10 20-10s14 0 20 10M16 22a12 12 0 1 0 24 0a12 12 0 1 0-24 0','Public parks, play areas, walking tracks and courtyards planned for heat, shade and easy upkeep.',['Park masterplans','Play and seating areas','Planting and lighting']],
 ['Visualisation','M6 14h44v28H6zM6 42l14-14 10 10 8-8 12 12M35 22a3 3 0 1 0 6 0a3 3 0 1 0-6 0','Photorealistic renders and walkthrough animations made in-house, so clients see the space before it is built.',['Exterior and interior renders','Walkthrough animations','Before and after studies']],
 ['Project Management','M10 6h28l8 8v36H10zM38 6v8h8M16 22h24M16 30h24M16 38h14','End-to-end management of architectural and construction projects — from planning and coordination to execution, cost control and timely delivery.',['Project planning and scheduling','Site supervision and coordination','Budget management and cost control','Quality assurance and timely delivery']]];
-const svcHTML=full=>SV.map(s=>`<article><svg viewBox="0 0 56 56" aria-hidden="true"><path pathLength="1" d="${s[1]}"/></svg><h3>${s[0]}</h3><p>${s[2]}</p>${full?`<ul>${s[3].map(x=>`<li>${x}</li>`).join('')}</ul>`:''}</article>`).join('');
+const svcHTML=full=>SV.map(([title,icon,description,details])=>{
+  const svg=typeof icon==='string'?`<svg viewBox="0 0 56 56" aria-hidden="true"><path pathLength="1" d="${icon}"/></svg>`:icon.svg;
+  return `<article>${svg}<h3>${title}</h3><p>${description}</p>${full?`<ul>${details.map(item=>`<li>${item}</li>`).join('')}</ul>`:''}</article>`;
+}).join('');
 $('#svch').innerHTML=svcHTML(0);$('#svcf').innerHTML=svcHTML(1);
 
 // home

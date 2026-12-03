@@ -936,11 +936,14 @@ $('#svch').innerHTML=svcHTML(0);$('#svcf').innerHTML=svcHTML(1);
 // home
 const featured=['farm-house-dg-khan','sarai-alamgir-urban-beautification','amar-bashir-4-kanal-residence','hafizabad-urban-beautification','luxury-house-interior-427-s-phase-7','tanda-park','liberty-market-revitalization'].map(id=>P.find(x=>x.id===id)).filter(Boolean);
 const H=featured.length?featured:P.slice(0,7);
-$('#slides').innerHTML=H.map((p,i)=>`<div class="slide${i?'':' on'}"><img src="${src(p.img[0][0])}" width="${p.img[0][1]}" height="${p.img[0][2]}" alt="${esc((p.alt&&p.alt[0])||p.t+', '+p.loc)}" ${i?'loading="lazy"':'fetchpriority="high"'} decoding="async"></div>`).join('');
+const heroImages=H.map(p=>p.id==='hafizabad-urban-beautification'
+  ? ['modern-terrace-pergola-and-bar',1536,1024,'Modern terrace with pergola and bar']
+  : [...p.img[0],(p.alt&&p.alt[0])||p.t+', '+p.loc]);
+$('#slides').innerHTML=heroImages.map(([image,width,height,alt],i)=>`<div class="slide${i?'':' on'}"><img src="${src(image)}" width="${width}" height="${height}" alt="${esc(alt)}" ${i?'loading="lazy"':'fetchpriority="high"'} decoding="async"></div>`).join('');
 $('#slides').dataset.par='.22';
 {const h=$('.hcopy h1');h.innerHTML=h.textContent.trim().split(/\s+/).map((w,i)=>`<span class="w"><span style="--k:${i}">${esc(w)}</span></span>`).join(' ')}
 let hi=0,ht;const sl=$$('.slide');
-const show=i=>{if(!H.length)return;hi=(i+H.length)%H.length;sl.forEach((s,k)=>s.classList.toggle('on',k===hi));const nx=H[(hi+1)%H.length];if(nx)new Image().src=src(nx.img[0][0]);const c=$('#capt');c.classList.remove('sw');void c.offsetWidth;c.classList.add('sw');c.textContent=H[hi].id==='hafizabad-urban-beautification'?'PepsiCo Head Office, Lahore':`${H[hi].t}, ${label(H[hi])}`};
+const show=i=>{if(!H.length)return;hi=(i+H.length)%H.length;sl.forEach((s,k)=>s.classList.toggle('on',k===hi));const nx=heroImages[(hi+1)%H.length];if(nx)new Image().src=src(nx[0]);const c=$('#capt');c.classList.remove('sw');void c.offsetWidth;c.classList.add('sw');c.textContent=H[hi].id==='hafizabad-urban-beautification'?'PepsiCo Head Office, Lahore':`${H[hi].t}, ${label(H[hi])}`};
 const auto=()=>{clearInterval(ht);if(!RM&&H.length>1)ht=setInterval(()=>show(hi+1),6500)};
 if(H.length)show(0);else $('#capt').textContent=portfolioEmpty;
 $('#prev').hidden=$('#next').hidden=H.length<2;

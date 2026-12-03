@@ -216,15 +216,20 @@ nav .cta::after{display:none}
 @media(max-width:900px){.proc{grid-template-columns:1fr 1fr 1fr;row-gap:12px}.proc::before{display:none}}
 @media(max-width:520px){.proc{grid-template-columns:1fr}}
 /* practice */
-.prac figure{margin:0}.prac figure img{aspect-ratio:4/5;object-fit:cover;width:100%}
-.prac figcaption{font-size:13px;color:var(--mute);padding-top:8px}
+.prac figure{margin:0;position:relative;align-self:stretch}
+.prac figure img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 64%}
+.prac figcaption{position:absolute;top:100%;left:0;font-size:13px;color:var(--mute);padding-top:8px}
 .who{border-top:1px solid var(--stone);margin-top:28px;padding-top:20px;display:grid;gap:4px}
 .who b{font-size:21px;font-weight:500}
 .names{display:flex;flex-wrap:wrap;gap:6px 30px;font:400 clamp(34px,4vw,48px)/1.15 "Tulpen One",sans-serif}
 .princ{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:8px}
 .princ div{border-top:1px solid var(--line);padding-top:16px}
 .princ p{font-size:15px;color:var(--mute);margin:8px 0 0}
-@media(max-width:760px){.princ{grid-template-columns:1fr}.prac figure img{aspect-ratio:16/10}}
+@media(max-width:760px){
+  .princ{grid-template-columns:1fr}
+  .prac figure img{position:static;height:auto;aspect-ratio:1}
+  .prac figcaption{position:static}
+}
 /* contact */
 .contact{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(32px,6vw,96px)}
 .contact dl{margin:28px 0 0;display:grid;gap:18px}
@@ -562,7 +567,7 @@ body.nofab .glass{opacity:0;transform:translateY(24px) scale(.9);pointer-events:
 .names span{padding:22px 20px 22px 0;border-bottom:1px solid rgba(255,255,255,.18);transition:padding .4s,color .3s}
 .names span:hover{padding-left:10px;color:#f3c9d5}
 @media(max-width:700px){.names{grid-template-columns:1fr 1fr}}
-.prac figure img{transition:transform 1.4s cubic-bezier(.2,.7,.2,1)}.prac figure{overflow:hidden}
+.prac figure img{transition:transform 1.4s cubic-bezier(.2,.7,.2,1)}
 
 /* contact: sketch moved below the brief, two send options */
 .skw{margin-top:6px}

@@ -987,7 +987,7 @@ $('#slides').innerHTML=heroImages.map(([image,width,height,alt],i)=>`<div class=
 $('#slides').dataset.par='.22';
 {const h=$('.hcopy h1');h.innerHTML=h.textContent.trim().split(/\s+/).map((w,i)=>`<span class="w"><span style="--k:${i}">${esc(w)}</span></span>`).join(' ')}
 let hi=0,ht;const sl=$$('.slide');
-const heroLocations=new Map([['luxury-house-interior-427-s-phase-7','Lahore'],['liberty-market-revitalization','Lahore']]);
+const heroLocations=new Map([['luxury-house-interior-427-s-phase-7','Lahore'],['liberty-market-revitalization','Lahore'],['tanda-park','Gujrat']]);
 const show=i=>{if(!H.length)return;hi=(i+H.length)%H.length;sl.forEach((s,k)=>s.classList.toggle('on',k===hi));const nx=heroImages[(hi+1)%H.length];if(nx)new Image().src=src(nx[0]);const c=$('#capt'),project=H[hi];c.classList.remove('sw');void c.offsetWidth;c.classList.add('sw');c.textContent=project.id==='hafizabad-urban-beautification'?'PepsiCo Head Office, Lahore':`${project.t}, ${heroLocations.get(project.id)??label(project)}`};
 const auto=()=>{clearInterval(ht);if(!RM&&H.length>1)ht=setInterval(()=>show(hi+1),6500)};
 if(H.length)show(0);else $('#capt').textContent=portfolioEmpty;

@@ -156,7 +156,8 @@ export async function deliverNotification(store, config, enquiryId) {
       }
     }
   }
-  await store.finishNotification(enquiry.id, enquiry.lease, outcome);
+  if (!await store.finishNotification(enquiry.id, enquiry.lease, outcome)) return;
+  if (outcome.status === 'sent') console.info(`Enquiry ${enquiry.id} email accepted by SMTP.`);
   return outcome.status;
 }
 

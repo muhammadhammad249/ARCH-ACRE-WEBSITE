@@ -2,7 +2,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { createClient } from '@libsql/client/web';
 
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
+const unpublishAdeelResidence = 'unpublish-adeel-residence';
 
 function enableWal(db) {
   // SQLite can return BUSY immediately when two processes switch a new database to WAL.
@@ -126,10 +127,12 @@ function readProject(row, includePublished) {
 async function migrate(driver, seedProjects) {
   await driver.transaction(async tx => {
     const tables = await tx.all(
-      "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('projects', 'enquiry_notifications')",
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('projects', 'enquiry_notifications', 'site_migrations')",
     );
     const existing = new Set(tables.map(row => row.name));
-    if (existing.has('projects') && existing.has('enquiry_notifications')) return;
+    const publicationUpdated = existing.has('site_migrations')
+      && await tx.get('SELECT 1 FROM site_migrations WHERE id = ?', [unpublishAdeelResidence]);
+    if (existing.has('projects') && existing.has('enquiry_notifications') && publicationUpdated) return;
 
     if (!existing.has('projects')) {
       await tx.exec(`
@@ -203,6 +206,12 @@ async function migrate(driver, seedProjects) {
         CREATE INDEX enquiry_notifications_ready ON enquiry_notifications (next_at_ms) WHERE status = 'queued';
         CREATE INDEX enquiry_notifications_expired ON enquiry_notifications (lease_expires_at_ms) WHERE status = 'leased';
       `);
+    }
+
+    if (!publicationUpdated) {
+      await tx.exec('CREATE TABLE IF NOT EXISTS site_migrations (id TEXT PRIMARY KEY) STRICT;');
+      await tx.run('UPDATE projects SET published = 0 WHERE id = ? AND published = 1', ['adeel-residence']);
+      await tx.run('INSERT INTO site_migrations (id) VALUES (?)', [unpublishAdeelResidence]);
     }
 
     if (driver.isLocal) await tx.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);

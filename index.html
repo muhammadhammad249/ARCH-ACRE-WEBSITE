@@ -875,9 +875,9 @@ background-position:10px 10px,10px 10px,calc(100% - 10px) 10px,calc(100% - 10px)
 <button type="button" class="skb" data-t="rect" aria-label="Rectangle" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12"/></svg></button>
 <button type="button" class="skb" data-a="undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 0 12"/></svg></button>
 <button type="button" class="skb" data-a="clear" aria-label="Clear your drawing"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button><button type="button" class="skb" data-a="full" aria-label="Open the large sketch pad" title="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-</div><svg class="sk-svg" viewBox="0 0 800 260" preserveAspectRatio="xMinYMin meet"><defs><pattern id="skg5" width="50" height="50" patternUnits="userSpaceOnUse"><path class="g5" d="M50 0H0V50"/></pattern><pattern id="skg10" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#skg5)"/><path class="g10" d="M100 0H0V100"/></pattern></defs><rect class="skgrid" x="0" y="0" width="6000" height="6000" fill="url(#skg10)"/><g id="sku"></g></svg>
+</div><svg class="sk-svg" viewBox="0 0 800 260" preserveAspectRatio="xMinYMin meet"><defs><pattern id="skg5" width="50" height="50" patternUnits="userSpaceOnUse"><path class="g5" d="M50 0H0V50"/></pattern><pattern id="skg10" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#skg5)"/><path class="g10" d="M100 0H0V100"/></pattern></defs><rect class="skgrid" x="0" y="0" width="6000" height="6000" fill="url(#skg10)"/><g id="sku"><g id="skdrawing"></g><g id="skdraft"></g></g></svg>
 <span class="sk-lbl">Draw here</span><i class="xh"></i><i class="yh"></i><span class="rd" id="skrd"></span></div>
-<p class="sk-n">Drag to draw. Snaps to 1 ft, one small square is 5 ft. Sizes go in your message, and your drawing is attached when you submit the enquiry here.</p>
+<p class="sk-n">Drag to draw. Snaps to 1 ft, one small square is 5 ft. If you draw a sketch, the enquiry email includes it as a PNG.</p>
 </fieldset>
 <input type="hidden" name="_gotcha" id="fgot">
 <div class="cx-send">
@@ -1072,10 +1072,11 @@ else{$('#skip').onclick=endIntro;setTimeout(endIntro,4900)}}
 {const bv=$('#bv');if(RM)bv.classList.add('play');else new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){bv.classList.remove('play');void bv.offsetWidth;bv.classList.add('play')}}),{threshold:.45}).observe(bv)}
 
 // sketch pad: grows when you use it, full-screen mode, 1 ft snap, exports a PNG for the enquiry
+const maxSketchBytes=2*1024*1024;
 let sketchText=()=>'',sketchPNG=async()=>null;
-{const sk=$('.sketch'),rd=$('#skrd');if(sk){const sv=sk.querySelector('.sk-svg'),Ug=$('#sku'),NS='http://www.w3.org/2000/svg',skd=$('#skd');let tool='line',curEl=null,p0=null,lab=null;
+{const sk=$('.sketch'),rd=$('#skrd');if(sk){const sv=sk.querySelector('.sk-svg'),drawing=$('#skdrawing'),draft=$('#skdraft'),NS='http://www.w3.org/2000/svg',skd=$('#skd');let tool='line',curEl=null,p0=null,lab=null,pointerId=null;
 const ft=v=>(Math.abs(v)/10).toFixed(0)+'′';
-const has=()=>Ug.children.length>0;
+const has=()=>drawing.children.length>0;
 // viewBox follows the pad's real size: 80 ft across inline, more in full screen (10 units = 1 ft)
 const fit=()=>{const r=sv.getBoundingClientRect();if(!r.width)return;const full=sk.closest('#skd');const W=full?(r.width<700?600:Math.max(1000,Math.round(r.width/12*10/50)*50)):800;const k=W/r.width;sv.setAttribute('viewBox',`0 0 ${W} ${Math.round(r.height*k)}`);sv.style.setProperty('--fs',(12*k).toFixed(1)+'px')};
 new ResizeObserver(fit).observe(sv);
@@ -1086,10 +1087,10 @@ sk.addEventListener('focusin',()=>grow(true));
 sk.addEventListener('focusout',()=>setTimeout(()=>{if(!sk.contains(document.activeElement))grow(false)},0));
 const pt=e=>{const p=sv.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(sv.getScreenCTM().inverse());return{x:Math.round(q.x/10)*10,y:Math.round(q.y/10)*10}};
 const mk=(n,a)=>{const el=document.createElementNS(NS,n);for(const k in a)el.setAttribute(k,a[k]);return el};
-sketchText=()=>[...Ug.children].map(g=>{const el=g.firstElementChild,a=k=>+el.getAttribute(k);return el.tagName==='line'?`line ${(Math.hypot(a('x2')-a('x1'),a('y2')-a('y1'))/10).toFixed(1)} ft`:`rectangle ${ft(a('width'))} x ${ft(a('height'))}`}).join('; ').replace(/′/g,' ft');
+sketchText=()=>[...drawing.children].map(g=>{const el=g.firstElementChild,a=k=>+el.getAttribute(k);return el.tagName==='line'?`line ${(Math.hypot(a('x2')-a('x1'),a('y2')-a('y1'))/10).toFixed(1)} ft`:`rectangle ${ft(a('width'))} x ${ft(a('height'))}`}).join('; ').replace(/′/g,' ft');
 sk.querySelectorAll('.skb[data-t]').forEach(b=>b.onclick=()=>{tool=b.dataset.t;sk.querySelectorAll('.skb[data-t]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)})});
-sk.querySelector('[data-a=undo]').onclick=()=>{const g=Ug.lastElementChild;if(g)g.remove()};
-sk.querySelector('[data-a=clear]').onclick=()=>{Ug.innerHTML=''};
+sk.querySelector('[data-a=undo]').onclick=()=>drawing.lastElementChild?.remove();
+sk.querySelector('[data-a=clear]').onclick=()=>{drawing.replaceChildren();cancelDraft()};
 // full screen: the same pad moves into a dialog and back, drawing kept
 const home=document.createComment('sketch');sk.before(home);
 const openFull=()=>{$('#skd .skd-b').append(sk);skd.showModal();sk.classList.add('big');document.body.classList.add('lbopen');requestAnimationFrame(fit)};
@@ -1097,23 +1098,65 @@ const closeFull=()=>{if(skd.open)skd.close()};
 skd.addEventListener('close',()=>{home.after(sk);document.body.classList.remove('lbopen');grow(false);requestAnimationFrame(fit)});
 sk.querySelector('[data-a=full]').onclick=()=>{sk.closest('#skd')?closeFull():openFull()};
 $('#skdone').onclick=closeFull;
-sv.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();
-if(e.pointerType!=='mouse'&&!sk.classList.contains('big')){grow(true);return}
-sv.setPointerCapture(e.pointerId);p0=pt(e);const g=mk('g',{class:'ud'});curEl=tool==='line'?mk('line',{x1:p0.x,y1:p0.y,x2:p0.x,y2:p0.y}):mk('rect',{x:p0.x,y:p0.y,width:0,height:0});lab=mk('text',{x:p0.x,y:p0.y-6});g.append(curEl,lab);Ug.append(g)});
-sv.addEventListener('pointermove',e=>{const r=sk.getBoundingClientRect();sk.style.setProperty('--cx',(e.clientX-r.left)+'px');sk.style.setProperty('--cy',(e.clientY-r.top)+'px');const p=pt(e);rd.textContent=`X ${ft(p.x)}  Y ${ft(p.y)}`;
-if(!curEl)return;if(tool==='line'){curEl.setAttribute('x2',p.x);curEl.setAttribute('y2',p.y);lab.setAttribute('x',(p0.x+p.x)/2);lab.setAttribute('y',(p0.y+p.y)/2-8);lab.textContent=(Math.hypot(p.x-p0.x,p.y-p0.y)/10).toFixed(1)+'′'}else{const x=Math.min(p0.x,p.x),y=Math.min(p0.y,p.y),w=Math.abs(p.x-p0.x),h=Math.abs(p.y-p0.y);curEl.setAttribute('x',x);curEl.setAttribute('y',y);curEl.setAttribute('width',w);curEl.setAttribute('height',h);lab.setAttribute('x',x+w/2);lab.setAttribute('y',y-8);lab.textContent=ft(w)+' × '+ft(h)}});
-const end=()=>{if(curEl){const z=tool==='line'?(+curEl.getAttribute('x1')===+curEl.getAttribute('x2')&&+curEl.getAttribute('y1')===+curEl.getAttribute('y2')):(+curEl.getAttribute('width')===0||+curEl.getAttribute('height')===0);if(z)curEl.parentNode.remove()}curEl=null;grow(sk.matches(':hover'))};
-sv.addEventListener('pointerup',end);sv.addEventListener('pointercancel',end);
+function cancelDraft(){
+  const captured=pointerId;
+  pointerId=null;curEl=null;draft.replaceChildren();
+  if(captured!==null&&sv.hasPointerCapture(captured))sv.releasePointerCapture(captured);
+  grow(sk.matches(':hover'));
+}
+function updateDraft(p){
+  if(curEl.tagName==='line'){
+    curEl.setAttribute('x2',p.x);curEl.setAttribute('y2',p.y);
+    lab.setAttribute('x',(p0.x+p.x)/2);lab.setAttribute('y',(p0.y+p.y)/2-8);
+    lab.textContent=(Math.hypot(p.x-p0.x,p.y-p0.y)/10).toFixed(1)+'′';
+  }else{
+    const x=Math.min(p0.x,p.x),y=Math.min(p0.y,p.y),w=Math.abs(p.x-p0.x),h=Math.abs(p.y-p0.y);
+    curEl.setAttribute('x',x);curEl.setAttribute('y',y);curEl.setAttribute('width',w);curEl.setAttribute('height',h);
+    lab.setAttribute('x',x+w/2);lab.setAttribute('y',y-8);lab.textContent=ft(w)+' × '+ft(h);
+  }
+}
+sv.addEventListener('pointerdown',e=>{
+  if(e.button||pointerId!==null)return;
+  e.preventDefault();
+  p0=pt(e);pointerId=e.pointerId;sv.setPointerCapture(pointerId);grow(true);
+  const group=mk('g',{class:'ud'});
+  curEl=tool==='line'?mk('line',{x1:p0.x,y1:p0.y,x2:p0.x,y2:p0.y}):mk('rect',{x:p0.x,y:p0.y,width:0,height:0});
+  lab=mk('text',{x:p0.x,y:p0.y-6});group.append(curEl,lab);draft.append(group);
+});
+sv.addEventListener('pointermove',e=>{
+  const r=sk.getBoundingClientRect(),p=pt(e);
+  sk.style.setProperty('--cx',(e.clientX-r.left)+'px');sk.style.setProperty('--cy',(e.clientY-r.top)+'px');
+  rd.textContent=`X ${ft(p.x)}  Y ${ft(p.y)}`;
+  if(e.pointerId===pointerId)updateDraft(p);
+});
+sv.addEventListener('pointerup',e=>{
+  if(e.pointerId!==pointerId)return;
+  const p=pt(e);
+  updateDraft(p);
+  const changedX=p.x!==p0.x,changedY=p.y!==p0.y;
+  if(curEl.tagName==='line'?(changedX||changedY):(changedX&&changedY))drawing.append(draft.firstElementChild);
+  cancelDraft();
+});
+for(const event of ['pointercancel','lostpointercapture']){
+  sv.addEventListener(event,e=>{if(e.pointerId===pointerId)cancelDraft()});
+}
 // PNG export: drawing cropped to its extent, on the drafting grid, with an ARCH ACRE title strip
-sketchPNG=async title=>{if(!has())return null;const b=Ug.getBBox(),pad=60;
+sketchPNG=async title=>{if(!has())return null;const b=drawing.getBBox(),pad=60;
 const x0=Math.max(0,Math.floor((b.x-pad)/50)*50),y0=Math.max(0,Math.floor((b.y-pad)/50)*50);
 const w=Math.max(300,Math.ceil((b.x+b.width+pad-x0)/50)*50),h=Math.max(200,Math.ceil((b.y+b.height+pad-y0)/50)*50);
-const PX=1400,s=PX/w,PH=Math.round(h*s),fs=(15/s).toFixed(2),sw=(2.2/s).toFixed(2),TB=70;
-const shapes=[...Ug.children].map(g=>{const el=g.firstElementChild,t=g.querySelector('text');const a=[...el.attributes].map(x=>`${x.name}="${x.value}"`).join(' ');return `<${el.tagName} ${a} fill="rgba(91,26,44,.07)" stroke="#5B1A2C" stroke-width="${sw}" stroke-linecap="round"/>`+(t&&t.textContent?`<text x="${t.getAttribute('x')}" y="${t.getAttribute('y')}" font-size="${fs}" fill="#8a3a50" stroke="#f7f1ea" stroke-width="${(5/s).toFixed(2)}" paint-order="stroke" text-anchor="middle" font-family="Arial,sans-serif">${esc(t.textContent)}</text>`:'')}).join('');
-const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${PX}" height="${PH+TB}" viewBox="0 0 ${PX} ${PH+TB}"><rect width="100%" height="100%" fill="#f7f1ea"/><svg x="0" y="0" width="${PX}" height="${PH}" viewBox="${x0} ${y0} ${w} ${h}"><defs><pattern id="a" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="#5B1A2C" stroke-opacity=".12" stroke-width="${(1/s).toFixed(2)}"/></pattern><pattern id="b" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#a)"/><path d="M100 0H0V100" fill="none" stroke="#5B1A2C" stroke-opacity=".25" stroke-width="${(1/s).toFixed(2)}"/></pattern></defs><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="url(#b)"/>${shapes}</svg><rect y="${PH}" width="${PX}" height="${TB}" fill="#5B1A2C"/><text x="28" y="${PH+43}" font-family="Arial,sans-serif" font-size="22" fill="#fff" letter-spacing="2">ARCH ACRE</text><text x="200" y="${PH+43}" font-family="Arial,sans-serif" font-size="17" fill="#f1d9e0">Plot sketch${title?' · '+esc(title):''} · one small square = 5 ft</text></svg>`;
+const PX=1400,TB=70,s=Math.min(PX/w,(2100-TB)/h),PW=Math.round(w*s),PH=Math.round(h*s),left=(PX-PW)/2;
+const fs=(15/s).toFixed(2),sw=(2.2/s).toFixed(2);
+const shapes=[...drawing.children].map(g=>{const el=g.firstElementChild,t=g.querySelector('text');const a=[...el.attributes].map(x=>`${x.name}="${x.value}"`).join(' ');return `<${el.tagName} ${a} fill="rgba(91,26,44,.07)" stroke="#5B1A2C" stroke-width="${sw}" stroke-linecap="round"/>`+(t&&t.textContent?`<text x="${t.getAttribute('x')}" y="${t.getAttribute('y')}" font-size="${fs}" fill="#8a3a50" stroke="#f7f1ea" stroke-width="${(5/s).toFixed(2)}" paint-order="stroke" text-anchor="middle" font-family="Arial,sans-serif">${esc(t.textContent)}</text>`:'')}).join('');
+const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${PX}" height="${PH+TB}" viewBox="0 0 ${PX} ${PH+TB}"><rect width="100%" height="100%" fill="#f7f1ea"/><svg x="${left}" y="0" width="${PW}" height="${PH}" viewBox="${x0} ${y0} ${w} ${h}"><defs><pattern id="a" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="#5B1A2C" stroke-opacity=".12" stroke-width="${(1/s).toFixed(2)}"/></pattern><pattern id="b" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#a)"/><path d="M100 0H0V100" fill="none" stroke="#5B1A2C" stroke-opacity=".25" stroke-width="${(1/s).toFixed(2)}"/></pattern></defs><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="url(#b)"/>${shapes}</svg><rect y="${PH}" width="${PX}" height="${TB}" fill="#5B1A2C"/><text x="28" y="${PH+43}" font-family="Arial,sans-serif" font-size="22" fill="#fff" letter-spacing="2">ARCH ACRE</text><text x="200" y="${PH+43}" font-family="Arial,sans-serif" font-size="17" fill="#f1d9e0">Plot sketch${title?' · '+esc(title):''} · one small square = 5 ft</text></svg>`;
 const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await img.decode();
-const c=document.createElement('canvas');c.width=PX;c.height=PH+TB;c.getContext('2d').drawImage(img,0,0);
-return await new Promise(r=>c.toBlob(r,'image/png'))}}
+const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+for(const scale of [1,.75,.5]){
+  canvas.width=Math.round(PX*scale);canvas.height=Math.round((PH+TB)*scale);
+  ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  const png=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  if(png&&png.size<=maxSketchBytes)return png;
+}
+return null}}
 $$('#f .cx-btn').forEach(b=>b.addEventListener('pointermove',e=>{const r=b.getBoundingClientRect();b.style.setProperty('--mx',(e.clientX-r.left)+'px');b.style.setProperty('--my',(e.clientY-r.top)+'px')}))}
 
 // The website saves the brief and optional sketch. WhatsApp opens a separate message.
@@ -1153,20 +1196,22 @@ async function submitEnquiry(via){
   if(button.disabled)return;
   const caption=button.lastElementChild,label=caption.textContent;
   button.disabled=true;caption.textContent='Submitting…';note('Submitting your enquiry…');
-  const fields={name,contact,projectType,plotSize,city,message,sketchSizes,honeypot};
-  const key=JSON.stringify([fields,$('#sku').innerHTML]);
+  const fields={name,contact,projectType,plotSize,city,message,honeypot};
+  if(sketchSizes)fields.sketchSizes=sketchSizes.slice(0,8000);
+  const key=JSON.stringify([fields,$('#skdrawing').innerHTML]);
   let timer;
   try{
     if(pendingEnquiry?.key!==key){
-      let sketchBase64='',sketchNote='';
+      const payload={requestId:enquiryRequestId(),...fields};
       if(sketchSizes){
         const png=await sketchPNG(name).catch(()=>null);
-        if(png&&png.size<=2*1024*1024)sketchBase64=await readSketchBase64(png).catch(()=>'');
-        if(!sketchBase64)sketchNote=png&&png.size>2*1024*1024
-          ?' The sketch image exceeded 2 MiB. Its dimensions were included.'
-          :' The sketch image could not be attached. Its dimensions were included.';
+        const sketchBase64=png&&await readSketchBase64(png).catch(()=>'');
+        if(!sketchBase64){
+          note('Your sketch could not be attached. Please try again, or clear the pad to submit without it.','bad');return;
+        }
+        payload.sketchBase64=sketchBase64;
       }
-      pendingEnquiry={key,payload:{requestId:enquiryRequestId(),...fields,sketchBase64},sketchNote};
+      pendingEnquiry={key,payload};
     }
     const controller=new AbortController();
     timer=setTimeout(()=>controller.abort(),20000);
@@ -1177,9 +1222,9 @@ async function submitEnquiry(via){
     if(!response.ok||typeof receipt?.id!=='string'){
       note(typeof receipt?.error==='string'?receipt.error:'The enquiry could not be saved. Please try again or use WhatsApp.','bad');return;
     }
-    const {payload,sketchNote}=pendingEnquiry;
+    const {payload}=pendingEnquiry;
     pendingEnquiry=null;
-    note(`Thank you. Your enquiry${payload.sketchBase64?' and sketch':''} has been received by ARCH ACRE.${sketchNote}`,'ok');
+    note(`Thank you. Your enquiry${payload.sketchBase64?' and sketch':''} has been received by ARCH ACRE.`,'ok');
   }catch(error){
     note(error?.name==='AbortError'?'The request took too long. Your details are still here. Please try again.':'The enquiry could not be saved. Please try again or use WhatsApp.','bad');
   }finally{

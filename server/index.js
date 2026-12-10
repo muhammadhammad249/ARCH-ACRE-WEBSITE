@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { waitUntil } from '@vercel/functions';
 import express from 'express';
@@ -168,6 +169,53 @@ app.get('/portfolio.js', async (_req, res) => {
   res.set('Cache-Control', 'no-cache').type('text/javascript').send(`window.ARCH_ACRE_PROJECTS = ${projects};\n`);
 });
 
+// Server-render project metadata so search engines receive a unique page for every project.
+app.get('/projects/:slug', async (req, res, next) => {
+  try {
+    const { slug } = req.params;
+    if (!projectSlug.test(slug)) return res.sendStatus(404);
+    const project = await store.getProject(slug);
+    if (!project || !project.published) return res.sendStatus(404);
+
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, character => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    })[character]);
+    const title = `${project.t} | ARCH ACRE`;
+    const description = project.desc || `${project.t} - Architecture project by ARCH ACRE.`;
+    const canonicalUrl = `https://archacre.com/projects/${encodeURIComponent(slug)}`;
+    const keywords = Array.isArray(project.kw) ? project.kw.join(', ')
+      : Array.isArray(project.tags) ? project.tags.join(', ') : '';
+
+    let html = await readFile(join(root, 'index.html'), 'utf8');
+    const replaceTag = (pattern, replacement) => { html = html.replace(pattern, replacement); };
+    replaceTag(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(title)}</title>`);
+    replaceTag(/<meta\s+name=["']description["'][^>]*>/i,
+      `<meta name="description" content="${escapeHtml(description)}">`);
+    replaceTag(/<meta\s+name=["']keywords["'][^>]*>/i,
+      `<meta name="keywords" content="${escapeHtml(keywords)}">`);
+    replaceTag(/<meta\s+property=["']og:title["'][^>]*>/i,
+      `<meta property="og:title" content="${escapeHtml(title)}">`);
+    replaceTag(/<meta\s+property=["']og:description["'][^>]*>/i,
+      `<meta property="og:description" content="${escapeHtml(description)}">`);
+
+    const canonicalTag = `<link rel="canonical" href="${escapeHtml(canonicalUrl)}">`;
+    if (/<link\s+rel=["']canonical["']/i.test(html)) {
+      replaceTag(/<link\s+rel=["']canonical["'][^>]*>/i, canonicalTag);
+    } else {
+      html = html.replace('</head>', `  ${canonicalTag}\n</head>`);
+    }
+    const ogUrlTag = `<meta property="og:url" content="${escapeHtml(canonicalUrl)}">`;
+    if (/<meta\s+property=["']og:url["'][^>]*>/i.test(html)) {
+      replaceTag(/<meta\s+property=["']og:url["'][^>]*>/i, ogUrlTag);
+    } else {
+      html = html.replace('</head>', `  ${ogUrlTag}\n</head>`);
+    }
+    res.set('Cache-Control', 'no-cache').type('html').send(html);
+  } catch (error) {
+    next(error);
+  }
+});
+
 const enquiryLimit = rateLimit(16, 15 * 60 * 1000, 'Too many enquiries. Please try again in a few minutes.');
 app.post('/api/enquiries', enquiryLimit, jsonBody('3mb'), async (req, res) => {
   res.set('Cache-Control', 'no-store');
@@ -272,10 +320,32 @@ admin.post('/media', mediaLimit, jsonBody('12mb'), async (req, res) => {
   res.status(201).json({ image: [stem, width, height] });
 });
 
-const publicFiles = ['favicon.ico', 'favicon.svg', 'robots.txt', 'sitemap.xml', 'og-image.jpg', 'founder.jpg',
+const publicFiles = ['favicon.ico', 'favicon.svg', 'robots.txt', 'og-image.jpg', 'founder.jpg',
   'map-gulberg.webp', 'story-arch.webp', 'story-acre.webp', 'story-archacre.webp'];
 const fileOptions = { dotfiles: 'deny' };
 app.get(['/', '/index.html'], (_req, res) => res.sendFile(join(root, 'index.html'), fileOptions));
+
+// Keep the sitemap synchronized with every published project detail page.
+app.get('/sitemap.xml', async (_req, res, next) => {
+  try {
+    const projects = await store.listProjects();
+    const urls = [
+      'https://archacre.com/',
+      ...projects.map(project => `https://archacre.com/projects/${encodeURIComponent(project.id)}`),
+    ];
+    const xmlEscape = value => String(value).replace(/[&<>"']/g, character => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;',
+    })[character]);
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n`
+      + `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`
+      + urls.map(url => `  <url><loc>${xmlEscape(url)}</loc></url>`).join('\n')
+      + '\n</urlset>\n';
+    res.set('Cache-Control', 'no-cache').type('application/xml').send(xml);
+  } catch (error) {
+    next(error);
+  }
+});
+
 for (const file of publicFiles) {
   app.get(`/${file}`, (_req, res) => res.sendFile(join(root, file), fileOptions));
 }

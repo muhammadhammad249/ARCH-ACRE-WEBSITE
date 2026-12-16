@@ -1193,7 +1193,6 @@ sv.addEventListener('pointerdown',e=>{
 sv.addEventListener('pointermove',e=>{
   const r=sk.getBoundingClientRect(),p=pt(e);
   sk.style.setProperty('--cx',(e.clientX-r.left)+'px');sk.style.setProperty('--cy',(e.clientY-r.top)+'px');
-  rd.textContent=`X ${ft(p.x)}  Y ${ft(p.y)}`;
   if(e.pointerId===pointerId)updateDraft(p);
 });
 sv.addEventListener('pointerup',e=>{

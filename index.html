@@ -1188,7 +1188,7 @@ sv.addEventListener('pointerdown',e=>{
   p0=pt(e);pointerId=e.pointerId;sv.setPointerCapture(pointerId);grow(true);
   const group=mk('g',{class:'ud'});
   curEl=tool==='line'?mk('line',{x1:p0.x,y1:p0.y,x2:p0.x,y2:p0.y}):mk('rect',{x:p0.x,y:p0.y,width:0,height:0});
-  lab=mk('text',{x:p0.x,y:p0.y-6});group.append(curEl,lab);draft.append(group);
+  lab=mk('text',{x:p0.x,y:p0.y-6});group.append(curEl);draft.append(group);
 });
 sv.addEventListener('pointermove',e=>{
   const r=sk.getBoundingClientRect(),p=pt(e);

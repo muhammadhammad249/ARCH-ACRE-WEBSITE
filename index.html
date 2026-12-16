@@ -1179,7 +1179,7 @@ function updateDraft(p){
   }else{
     const x=Math.min(p0.x,p.x),y=Math.min(p0.y,p.y),w=Math.abs(p.x-p0.x),h=Math.abs(p.y-p0.y);
     curEl.setAttribute('x',x);curEl.setAttribute('y',y);curEl.setAttribute('width',w);curEl.setAttribute('height',h);
-    lab.setAttribute('x',x+w/2);lab.setAttribute('y',y-8);lab.textContent=ft(w)+' Ã— '+ft(h);
+    lab.setAttribute('x',x+w/2);lab.setAttribute('y',y-8);lab.textContent='Length '+ft(w)+'  Height '+ft(h);
   }
 }
 sv.addEventListener('pointerdown',e=>{

@@ -1175,7 +1175,7 @@ function updateDraft(p){
   if(curEl.tagName==='line'){
     curEl.setAttribute('x2',p.x);curEl.setAttribute('y2',p.y);
     lab.setAttribute('x',(p0.x+p.x)/2);lab.setAttribute('y',(p0.y+p.y)/2-8);
-    lab.textContent=(Math.hypot(p.x-p0.x,p.y-p0.y)/10).toFixed(1)+'â€²';
+    lab.textContent='Length '+(Math.hypot(p.x-p0.x,p.y-p0.y)/10).toFixed(1)+' ft  Height '+ft(p.y-p0.y);
   }else{
     const x=Math.min(p0.x,p.x),y=Math.min(p0.y,p.y),w=Math.abs(p.x-p0.x),h=Math.abs(p.y-p0.y);
     curEl.setAttribute('x',x);curEl.setAttribute('y',y);curEl.setAttribute('width',w);curEl.setAttribute('height',h);
@@ -1188,7 +1188,7 @@ sv.addEventListener('pointerdown',e=>{
   p0=pt(e);pointerId=e.pointerId;sv.setPointerCapture(pointerId);grow(true);
   const group=mk('g',{class:'ud'});
   curEl=tool==='line'?mk('line',{x1:p0.x,y1:p0.y,x2:p0.x,y2:p0.y}):mk('rect',{x:p0.x,y:p0.y,width:0,height:0});
-  lab=mk('text',{x:p0.x,y:p0.y-6});group.append(curEl);draft.append(group);
+  lab=mk('text',{x:p0.x,y:p0.y-6});group.append(curEl,lab);draft.append(group);
 });
 sv.addEventListener('pointermove',e=>{
   const r=sk.getBoundingClientRect(),p=pt(e);
